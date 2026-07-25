@@ -1,12 +1,29 @@
+import logging
+
+from django.contrib.auth import authenticate
 from django.db import IntegrityError
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
-from .serializers import RegistrationSerializer, UserSerializer
-from .services import register_user
+from .serializers import (
+    ChangePasswordSerializer,
+    LoginSerializer,
+    LoginUserSerializer,
+    LogoutSerializer,
+    RegistrationSerializer,
+    SecureTokenRefreshSerializer,
+    UserSerializer,
+)
+from .services import change_password, record_logout, register_user
+from .throttles import SecurityScopedRateThrottle
+
+logger = logging.getLogger("security.authentication")
+GENERIC_LOGIN_ERROR = "Credenziali non valide o account non disponibile."
 
 
 class RegisterView(APIView):
@@ -38,3 +55,84 @@ class MeView(APIView):
 
     def get(self, request: Request) -> Response:
         return Response({"data": UserSerializer(request.user).data})
+
+
+class LoginView(APIView):
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+    throttle_classes = (SecurityScopedRateThrottle,)
+    throttle_scope = "login"
+
+    def post(self, request: Request) -> Response:
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = authenticate(request=request, **serializer.validated_data)
+        if user is None:
+            logger.warning("login failed", extra={"event": "login_failed"})
+            return Response({"error": {"message": GENERIC_LOGIN_ERROR}}, status=401)
+        refresh = RefreshToken.for_user(user)
+        logger.info("login succeeded", extra={"event": "login_succeeded"})
+        return Response(
+            {
+                "data": {
+                    "access": str(refresh.access_token),
+                    "refresh": str(refresh),
+                    "user": LoginUserSerializer(user).data,
+                }
+            }
+        )
+
+
+class RefreshView(APIView):
+    permission_classes = (AllowAny,)
+    authentication_classes = ()
+    throttle_classes = (SecurityScopedRateThrottle,)
+    throttle_scope = "refresh"
+
+    def post(self, request: Request) -> Response:
+        serializer = SecureTokenRefreshSerializer(data=request.data)
+        if not serializer.is_valid():
+            logger.warning("refresh failed", extra={"event": "refresh_failed"})
+            raise serializers.ValidationError("Token non valido o non disponibile.")
+        logger.info("refresh succeeded", extra={"event": "refresh_succeeded"})
+        return Response({"data": serializer.validated_data})
+
+
+class LogoutView(APIView):
+    def post(self, request: Request) -> Response:
+        serializer = LogoutSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            token = RefreshToken(serializer.validated_data["refresh"])
+            if str(token["user_id"]) != str(request.user.pk):
+                raise TokenError()
+            token.blacklist()
+        except TokenError as exc:
+            raise serializers.ValidationError(
+                "Token non valido o non disponibile."
+            ) from exc
+        record_logout(user=request.user)
+        logger.info("logout succeeded", extra={"event": "logout"})
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ChangePasswordView(APIView):
+    throttle_classes = (SecurityScopedRateThrottle,)
+    throttle_scope = "change_password"
+
+    def post(self, request: Request) -> Response:
+        serializer = ChangePasswordSerializer(
+            data=request.data, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        if not request.user.check_password(
+            serializer.validated_data["current_password"]
+        ):
+            raise serializers.ValidationError(
+                {"current_password": "Password corrente non valida."}
+            )
+        change_password(
+            user=request.user, new_password=serializer.validated_data["new_password"]
+        )
+        logger.info("password changed", extra={"event": "password_changed"})
+        return Response(status=status.HTTP_204_NO_CONTENT)
