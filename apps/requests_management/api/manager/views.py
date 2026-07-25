@@ -11,9 +11,16 @@ from apps.common.permissions import IsManager
 from apps.users.models import User
 
 from ...enums import RequestStatus
-from ...selectors import requests_for_manager
+from ...selectors import (
+    recent_requests,
+    request_status_type_counts,
+    request_summary,
+    request_type_counts,
+    requests_for_manager,
+)
 from ...services import transition_request
 from ..common import RequestListMixin, optimized_requests
+from ..dashboard_serializers import DashboardRequestSerializer, PublicWorkerSerializer
 from ..worker.serializers import RequestReadSerializer
 from .serializers import ReviewActionSerializer
 
@@ -34,8 +41,28 @@ class ManagerMixin:
 
 class ManagerDashboardView(ManagerMixin, GenericAPIView):
     def get(self, request):
-        counts = dict(self.get_queryset().values_list("status").annotate(Count("id")))
-        return Response({"data": {"total": sum(counts.values()), "by_status": counts}})
+        queryset = requests_for_manager(request.user)
+        worker_rows = queryset.values(
+            "requester_id", "requester__first_name", "requester__last_name"
+        ).annotate(total=Count("id"))
+        return Response(
+            {
+                "data": {
+                    "summary": request_summary(queryset),
+                    "by_type": request_type_counts(queryset),
+                    "recent_requests": DashboardRequestSerializer(
+                        recent_requests(queryset), many=True
+                    ).data,
+                    "oldest_pending": DashboardRequestSerializer(
+                        recent_requests(queryset, oldest_pending=True), many=True
+                    ).data,
+                    "by_worker": list(worker_rows),
+                    "decisions_count": queryset.filter(
+                        reviewed_by=request.user
+                    ).count(),
+                }
+            }
+        )
 
 
 class ManagerRequestListView(RequestListMixin, ManagerMixin, GenericAPIView):
@@ -113,13 +140,17 @@ class WorkerDashboardView(GenericAPIView):
             worker = User.objects.get(pk=pk, role=User.Role.WORKER, is_active=True)
         except User.DoesNotExist as exc:
             raise Http404 from exc
-        counts = dict(worker.requests.values_list("status").annotate(Count("id")))
+        queryset = worker.requests.all()
         return Response(
             {
                 "data": {
-                    "user": UserSerializer(worker).data,
-                    "total": sum(counts.values()),
-                    "by_status": counts,
+                    "worker": PublicWorkerSerializer(worker).data,
+                    "summary": request_summary(queryset),
+                    "by_type": request_type_counts(queryset),
+                    "by_type_and_status": request_status_type_counts(queryset),
+                    "recent_requests": DashboardRequestSerializer(
+                        recent_requests(queryset), many=True
+                    ).data,
                 }
             }
         )
