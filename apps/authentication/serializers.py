@@ -1,5 +1,7 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from apps.users.models import User
 
@@ -8,6 +10,12 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("id", "email", "first_name", "last_name", "role", "status")
+        read_only_fields = fields
+
+
+class LoginUserSerializer(UserSerializer):
+    class Meta(UserSerializer.Meta):
+        fields = ("id", "email", "first_name", "last_name", "role")
         read_only_fields = fields
 
 
@@ -48,3 +56,37 @@ class RegistrationSerializer(serializers.Serializer):
         )
         validate_password(attrs["password"], user=candidate)
         return attrs
+
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+
+class SecureTokenRefreshSerializer(TokenRefreshSerializer):
+    default_error_messages = {"invalid": "Token non valido o non disponibile."}
+
+    def validate(self, attrs):
+        try:
+            user_id = self.token_class(attrs["refresh"])["user_id"]
+            user = User.objects.filter(pk=user_id).only("status", "is_active").first()
+            if not user or not user.is_active or user.status != User.Status.ACTIVE:
+                raise AuthenticationFailed(self.error_messages["invalid"])
+            return super().validate(attrs)
+        except AuthenticationFailed:
+            raise
+        except Exception as exc:
+            raise AuthenticationFailed(self.error_messages["invalid"]) from exc
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField(write_only=True, trim_whitespace=False)
+
+
+class ChangePasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_new_password(self, value):
+        validate_password(value, user=self.context["request"].user)
+        return value
