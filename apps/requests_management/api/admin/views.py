@@ -10,8 +10,16 @@ from apps.common.permissions import IsAdmin
 from apps.users.api.admin.serializers import AdminUserSerializer
 from apps.users.models import User
 
-from ...selectors import requests_for_admin
+from ...enums import RequestStatus
+from ...selectors import (
+    DASHBOARD_LIST_LIMIT,
+    recent_requests,
+    request_summary,
+    request_type_counts,
+    requests_for_admin,
+)
 from ..common import RequestListMixin, optimized_requests
+from ..dashboard_serializers import DashboardAuditSerializer, DashboardRequestSerializer
 from ..worker.serializers import RequestReadSerializer
 
 
@@ -32,13 +40,50 @@ class AdminRequestMixin:
 
 class AdminDashboardView(AdminRequestMixin, GenericAPIView):
     def get(self, request):
-        counts = dict(self.get_queryset().values_list("status").annotate(Count("id")))
+        requests = requests_for_admin(request.user)
+        users_by_role = dict(
+            User.objects.values_list("role").annotate(total=Count("id"))
+        )
+        users_by_status = dict(
+            User.objects.values_list("status").annotate(total=Count("id"))
+        )
+        manager_summary = User.objects.filter(role=User.Role.MANAGER).annotate(
+            decisions_count=Count("reviewed_requests")
+        ).values("id", "first_name", "last_name", "decisions_count")
+        recent_audit = AuditEvent.objects.order_by("-created_at")[:DASHBOARD_LIST_LIMIT]
+        summary = request_summary(requests)
         return Response(
             {
                 "data": {
-                    "requests": sum(counts.values()),
-                    "users": User.objects.count(),
-                    "by_status": counts,
+                    "users": {
+                        "total": sum(users_by_role.values()),
+                        "by_role": {
+                            value.lower(): users_by_role.get(value, 0)
+                            for value in User.Role.values
+                        },
+                        "by_status": {
+                            value.lower(): users_by_status.get(value, 0)
+                            for value in User.Status.values
+                        },
+                        "pending_accounts": users_by_status.get(User.Status.PENDING, 0),
+                    },
+                    "requests": {
+                        "summary": summary,
+                        "by_type": request_type_counts(requests),
+                    },
+                    "recent_activity": DashboardRequestSerializer(
+                        recent_requests(requests), many=True
+                    ).data,
+                    "recent_audit_events": DashboardAuditSerializer(
+                        recent_audit, many=True
+                    ).data,
+                    "manager_summary": list(manager_summary),
+                    "global_statistics": {
+                        "active_users": users_by_status.get(User.Status.ACTIVE, 0),
+                        "pending_requests": summary[RequestStatus.PENDING.lower()],
+                        "completed_requests": summary[RequestStatus.COMPLETED.lower()],
+                        "audit_events": AuditEvent.objects.count(),
+                    },
                 }
             }
         )

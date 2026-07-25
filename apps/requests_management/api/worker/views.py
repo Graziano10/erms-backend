@@ -1,6 +1,5 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
-from django.db.models import Count
 from django.http import Http404
 from rest_framework import serializers, status
 from rest_framework.generics import GenericAPIView
@@ -9,9 +8,15 @@ from rest_framework.response import Response
 from apps.common.permissions import IsWorker
 
 from ...enums import RequestStatus
-from ...selectors import requests_for_worker
+from ...selectors import (
+    recent_requests,
+    request_summary,
+    request_type_counts,
+    requests_for_worker,
+)
 from ...services import transition_request, update_worker_request
 from ..common import RequestListMixin, optimized_requests
+from ..dashboard_serializers import DashboardRequestSerializer
 from .serializers import (
     ProvideInformationSerializer,
     RequestActionSerializer,
@@ -49,10 +54,18 @@ class WorkerRequestMixin:
 
 class WorkerDashboardView(WorkerRequestMixin, GenericAPIView):
     def get(self, request):
-        counts = dict(
-            self.get_queryset().values_list("status").annotate(total=Count("id"))
+        queryset = requests_for_worker(request.user)
+        return Response(
+            {
+                "data": {
+                    "summary": request_summary(queryset),
+                    "by_type": request_type_counts(queryset),
+                    "recent_requests": DashboardRequestSerializer(
+                        recent_requests(queryset), many=True
+                    ).data,
+                }
+            }
         )
-        return Response({"data": {"total": sum(counts.values()), "by_status": counts}})
 
 
 class WorkerRequestListCreateView(RequestListMixin, WorkerRequestMixin, GenericAPIView):
