@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Callable
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -25,6 +26,7 @@ DETAIL_MODELS = {
     RequestType.HOURLY_PERMISSION: HourlyPermissionRequestDetails,
     RequestType.TRAINING: TrainingRequestDetails,
 }
+logger = logging.getLogger(__name__)
 
 TRANSITIONS = {
     RequestStatus.DRAFT: {RequestStatus.PENDING},
@@ -153,4 +155,44 @@ def transition_request(
         AuditEvent.objects.create(
             actor=actor, action=f"request.{target_status.lower()}"
         )
+        logger.info(
+            "request_transition",
+            extra={"request_id": str(request.pk), "target_status": target_status},
+        )
+    return request
+
+
+@transaction.atomic
+def update_worker_request(*, request_id, actor, changes, expected_version=None):
+    """Update only worker-editable fields on an owned, locked request."""
+    request = (
+        Request.objects.select_for_update().filter(requester=actor).get(pk=request_id)
+    )
+    if request.status not in {RequestStatus.DRAFT, RequestStatus.NEEDS_INFORMATION}:
+        raise ValidationError("This request can no longer be edited.")
+    if expected_version is not None and request.version != expected_version:
+        raise ValidationError("The request was modified concurrently.")
+    details = changes.pop("details", None)
+    for field in ("title", "description"):
+        if field in changes:
+            setattr(request, field, changes[field])
+    if details is not None:
+        detail = _details_for(request)
+        valid_fields = {
+            field.name
+            for field in detail._meta.fields
+            if field.name not in {"id", "request"}
+        }
+        unknown = set(details) - valid_fields
+        if unknown:
+            raise ValidationError(
+                {field: "This detail field is not allowed." for field in unknown}
+            )
+        for field, value in details.items():
+            setattr(detail, field, value)
+        validate_details(request, detail)
+        detail.save()
+    request.version += 1
+    request.full_clean()
+    request.save()
     return request

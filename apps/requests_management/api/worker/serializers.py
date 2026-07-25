@@ -1,11 +1,31 @@
 from rest_framework import serializers
 
-from ...enums import RequestStatus, RequestType
+from ...enums import RequestType
 from ...models import Request
 from ...services import create_request
 
 
 class RequestReadSerializer(serializers.ModelSerializer):
+    details = serializers.SerializerMethodField()
+
+    def get_details(self, obj):
+        relation = {
+            RequestType.LEAVE: "leave_details",
+            RequestType.OFFICE_WORK: "office_work_details",
+            RequestType.COMPANY_VEHICLE: "company_vehicle_details",
+            RequestType.HOURLY_PERMISSION: "hourly_permission_details",
+            RequestType.TRAINING: "training_details",
+        }[obj.request_type]
+        detail = getattr(obj, relation, None)
+        if detail is None:
+            return None
+        fields = [
+            field.name
+            for field in detail._meta.fields
+            if field.name not in {"id", "request"}
+        ]
+        return {field: getattr(detail, field) for field in fields}
+
     class Meta:
         model = Request
         fields = (
@@ -22,6 +42,7 @@ class RequestReadSerializer(serializers.ModelSerializer):
             "updated_at",
             "cancelled_at",
             "version",
+            "details",
         )
         read_only_fields = fields
 
@@ -42,7 +63,21 @@ class RequestCreateSerializer(serializers.Serializer):
 
 
 class RequestActionSerializer(serializers.Serializer):
-    target_status = serializers.ChoiceField(
-        choices=(RequestStatus.PENDING, RequestStatus.CANCELLED)
-    )
+    expected_version = serializers.IntegerField(min_value=1)
+
+
+class RequestUpdateSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=200, required=False)
+    description = serializers.CharField(required=False, allow_blank=True)
+    details = serializers.DictField(required=False)
+
+    def validate(self, attrs):
+        if not attrs:
+            raise serializers.ValidationError(
+                "At least one editable field is required."
+            )
+        return attrs
+
+
+class ProvideInformationSerializer(RequestUpdateSerializer):
     expected_version = serializers.IntegerField(min_value=1)
