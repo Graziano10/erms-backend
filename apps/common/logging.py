@@ -8,10 +8,18 @@ class StructuredFormatter(logging.Formatter):
         payload = {
             "timestamp": datetime.now(UTC).isoformat(),
             "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
+            "event": getattr(record, "event", record.getMessage()),
         }
-        correlation_id = getattr(record, "correlation_id", None)
-        if correlation_id:
-            payload["correlation_id"] = correlation_id
+        for name in (
+            "request_id",
+            "path",
+            "method",
+            "status_code",
+            "duration_ms",
+            "user_id",
+            "role",
+        ):
+            value = getattr(record, name, None)
+            if value is not None:
+                payload[name] = value
         return json.dumps(payload, ensure_ascii=False)
