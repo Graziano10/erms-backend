@@ -132,6 +132,7 @@ REST_FRAMEWORK = {
         "apps.authentication.backends.ActiveAccountJWTAuthentication"
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_CLASSES": ["apps.authentication.throttles.RoleRateThrottle"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
@@ -155,10 +156,17 @@ SIMPLE_JWT = {
 }
 
 REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"] = {
+    "register": env("AUTH_REGISTER_RATE", "3/hour"),
     "login": env("AUTH_LOGIN_RATE", "5/minute"),
     "refresh": env("AUTH_REFRESH_RATE", "10/minute"),
     "change_password": env("AUTH_CHANGE_PASSWORD_RATE", "3/hour"),
+    "worker_api": env("WORKER_API_RATE", "120/minute"),
+    "manager_api": env("MANAGER_API_RATE", "180/minute"),
+    "admin_api": env("ADMIN_API_RATE", "120/minute"),
 }
+
+# DRF's default cache is process-local unless CACHES is configured to use a
+# shared production backend (Redis is recommended for consistent throttling).
 
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = env_list("DJANGO_CORS_ALLOWED_ORIGINS")

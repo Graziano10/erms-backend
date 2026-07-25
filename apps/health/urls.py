@@ -1,5 +1,8 @@
 from django.urls import path
 
-from .views import HealthView
+from .views import LivenessView, ReadinessView
 
-urlpatterns = [path("", HealthView.as_view(), name="health")]
+urlpatterns = [
+    path("live/", LivenessView.as_view(), name="health-live"),
+    path("ready/", ReadinessView.as_view(), name="health-ready"),
+]

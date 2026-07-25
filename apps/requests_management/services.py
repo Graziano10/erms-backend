@@ -5,7 +5,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from apps.audit.models import AuditEvent
+from apps.audit.services import record_audit
 from apps.users.models import User
 
 from .enums import RequestStatus, RequestType
@@ -72,6 +72,13 @@ def create_request(
     detail = detail_model(request=request, **details)
     validate_details(request, detail)
     detail.save()
+    record_audit(
+        actor=requester,
+        action="request.created",
+        entity_type="request",
+        entity_id=request.pk,
+        new_values={"status": request.status, "request_type": request.request_type},
+    )
     return request
 
 
@@ -138,6 +145,7 @@ def transition_request(
         validate_details(request, _details_for(request), submitting=True)
 
     now = timezone.now()
+    old_status = request.status
     request.status = target_status
     request.version += 1
     if target_status in REVIEW_TRANSITIONS:
@@ -151,10 +159,23 @@ def transition_request(
         request.cancelled_at = now
     request.full_clean()
     request.save()
+    action = {
+        RequestStatus.PENDING: "request.submitted",
+        RequestStatus.APPROVED: "request.approved",
+        RequestStatus.REJECTED: "request.rejected",
+        RequestStatus.NEEDS_INFORMATION: "request.information_requested",
+        RequestStatus.CANCELLED: "request.cancelled",
+        RequestStatus.COMPLETED: "request.completed",
+    }[target_status]
+    record_audit(
+        actor=actor,
+        action=action,
+        entity_type="request",
+        entity_id=request.pk,
+        old_values={"status": old_status},
+        new_values={"status": target_status},
+    )
     if is_reviewer:
-        AuditEvent.objects.create(
-            actor=actor, action=f"request.{target_status.lower()}"
-        )
         logger.info(
             "request_transition",
             extra={"request_id": str(request.pk), "target_status": target_status},

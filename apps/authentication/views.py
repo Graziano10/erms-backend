@@ -2,13 +2,15 @@ import logging
 
 from django.contrib.auth import authenticate
 from django.db import IntegrityError
-from rest_framework import serializers, status
+from rest_framework import exceptions, serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.audit.services import record_audit
 
 from .serializers import (
     ChangePasswordSerializer,
@@ -29,6 +31,8 @@ GENERIC_LOGIN_ERROR = "Credenziali non valide o account non disponibile."
 class RegisterView(APIView):
     permission_classes = (AllowAny,)
     authentication_classes = ()
+    throttle_classes = (SecurityScopedRateThrottle,)
+    throttle_scope = "register"
 
     def post(self, request: Request) -> Response:
         serializer = RegistrationSerializer(data=request.data)
@@ -69,8 +73,11 @@ class LoginView(APIView):
         user = authenticate(request=request, **serializer.validated_data)
         if user is None:
             logger.warning("login failed", extra={"event": "login_failed"})
-            return Response({"error": {"message": GENERIC_LOGIN_ERROR}}, status=401)
+            raise exceptions.AuthenticationFailed(GENERIC_LOGIN_ERROR)
         refresh = RefreshToken.for_user(user)
+        record_audit(
+            actor=user, action="login.succeeded", entity_type="user", entity_id=user.pk
+        )
         logger.info("login succeeded", extra={"event": "login_succeeded"})
         return Response(
             {
