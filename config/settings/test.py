@@ -9,3 +9,5 @@ os.environ.setdefault("POSTGRES_HOST", "localhost")
 os.environ.setdefault("POSTGRES_PORT", "5432")
 
 from .base import *  # noqa: E402,F403
+
+OPENAPI_DOCS_ENABLED = True

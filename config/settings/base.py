@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     "corsheaders",
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
+    "drf_spectacular",
     "apps.common",
     "apps.users",
     "apps.authentication",
@@ -138,6 +139,32 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.common.exceptions.api_exception_handler",
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+OPENAPI_DOCS_ENABLED = env_bool("OPENAPI_DOCS_ENABLED", False)
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Enterprise Request Management API",
+    "DESCRIPTION": (
+        "Secure request-management API. Bearer JWT authentication is required "
+        "except for registration, login, token refresh, and health checks. "
+        "Worker, Manager, and Admin routes enforce separate role permissions. "
+        "Request workflows use optimistic versions: stale or illegal transitions "
+        "return 409. Supported request types are leave, office work, company "
+        "vehicle, hourly permission, and training. Standard errors use an error "
+        "object and may return 400, 401, 403, 404, 409, or 429."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "TAGS": [
+        {"name": "Authentication", "description": "Registration and JWT lifecycle."},
+        {"name": "Worker", "description": "Worker-only requests and dashboard."},
+        {"name": "Manager", "description": "Manager-only review and dashboards."},
+        {"name": "Admin", "description": "Admin-only users, requests, and audit."},
+        {"name": "Health", "description": "Public liveness and readiness probes."},
+    ],
 }
 
 SIMPLE_JWT = {
