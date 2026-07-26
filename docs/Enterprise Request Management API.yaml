@@ -1,0 +1,999 @@
+openapi: 3.0.3
+info:
+  title: Enterprise Request Management API
+  version: 1.0.0
+  description: 'Secure request-management API. Bearer JWT authentication is required
+    except for registration, login, token refresh, and health checks. Worker, Manager,
+    and Admin routes enforce separate role permissions. Request workflows use optimistic
+    versions: stale or illegal transitions return 409. Supported request types are
+    leave, office work, company vehicle, hourly permission, and training. Standard
+    errors use an error object and may return 400, 401, 403, 404, 409, or 429.'
+paths:
+  /api/v1/admin/audit-logs/:
+    get:
+      operationId: admin_audit_logs_retrieve
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audit'
+          description: ''
+  /api/v1/admin/dashboard/:
+    get:
+      operationId: admin_dashboard_retrieve
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/admin/requests/:
+    get:
+      operationId: admin_requests_retrieve
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/admin/requests/{id}/:
+    get:
+      operationId: admin_requests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/admin/users/:
+    get:
+      operationId: admin_users_retrieve
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /api/v1/admin/users/{id}/:
+    get:
+      operationId: admin_users_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+          description: ''
+  /api/v1/admin/users/{id}/activate/:
+    post:
+      operationId: admin_users_activate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      responses:
+        '200':
+          description: No response body
+  /api/v1/admin/users/{id}/approve/:
+    post:
+      operationId: admin_users_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      responses:
+        '200':
+          description: No response body
+  /api/v1/admin/users/{id}/change-role/:
+    post:
+      operationId: admin_users_change_role_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeRoleRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeRole'
+          description: ''
+  /api/v1/admin/users/{id}/dashboard/:
+    get:
+      operationId: admin_users_dashboard_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserDashboardResponse'
+          description: ''
+  /api/v1/admin/users/{id}/suspend/:
+    post:
+      operationId: admin_users_suspend_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      responses:
+        '200':
+          description: No response body
+  /api/v1/audit/admin/:
+    get:
+      operationId: audit_admin_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - audit
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditEventList'
+          description: ''
+  /api/v1/audit/manager/:
+    get:
+      operationId: audit_manager_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - audit
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditEventList'
+          description: ''
+  /api/v1/auth/change-password/:
+    post:
+      operationId: auth_change_password_create
+      tags:
+      - auth
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/health/:
+    get:
+      operationId: health_retrieve
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/health/ready/:
+    get:
+      operationId: health_ready_retrieve
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/v1/manager/dashboard/:
+    get:
+      operationId: manager_dashboard_retrieve
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/me/:
+    get:
+      operationId: manager_me_retrieve
+      tags:
+      - manager
+      responses:
+        '200':
+          description: No response body
+  /api/v1/manager/requests/:
+    get:
+      operationId: manager_requests_retrieve
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/requests/{id}/:
+    get:
+      operationId: manager_requests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/requests/{id}/approve/:
+    post:
+      operationId: manager_requests_approve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/requests/{id}/complete/:
+    post:
+      operationId: manager_requests_complete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/requests/{id}/reject/:
+    post:
+      operationId: manager_requests_reject_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/requests/{id}/request-information/:
+    post:
+      operationId: manager_requests_request_information_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/manager/workers/:
+    get:
+      operationId: manager_workers_retrieve
+      tags:
+      - manager
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/manager/workers/{id}/dashboard/:
+    get:
+      operationId: manager_workers_dashboard_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - manager
+      responses:
+        '200':
+          description: No response body
+  /api/v1/worker/dashboard/:
+    get:
+      operationId: worker_dashboard_retrieve
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/worker/me/:
+    get:
+      operationId: worker_me_retrieve
+      tags:
+      - worker
+      responses:
+        '200':
+          description: No response body
+  /api/v1/worker/requests/:
+    get:
+      operationId: worker_requests_retrieve
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+    post:
+      operationId: worker_requests_create
+      tags:
+      - worker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestCreateRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestCreate'
+          description: ''
+  /api/v1/worker/requests/{id}/:
+    get:
+      operationId: worker_requests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+    patch:
+      operationId: worker_requests_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/worker/requests/{id}/cancel/:
+    post:
+      operationId: worker_requests_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/worker/requests/{id}/provide-information/:
+    post:
+      operationId: worker_requests_provide_information_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /api/v1/worker/requests/{id}/submit/:
+    post:
+      operationId: worker_requests_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - worker
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestRead'
+          description: ''
+  /health/:
+    get:
+      operationId: health_retrieve_2
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /health/ready/:
+    get:
+      operationId: health_ready_retrieve_2
+      tags:
+      - health
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status8bbEnum'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - date_joined
+      - email
+      - first_name
+      - id
+      - is_active
+      - last_name
+      - role
+      - status
+    AdminUserDashboardData:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/AdminUser'
+        total:
+          type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+      required:
+      - by_status
+      - total
+      - user
+    AdminUserDashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminUserDashboardData'
+      required:
+      - data
+    Audit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor:
+          type: string
+          format: uuid
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor
+      - created_at
+      - id
+    AuditEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor:
+          type: string
+          format: uuid
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        entity_type:
+          type: string
+          readOnly: true
+        entity_id:
+          type: string
+          readOnly: true
+        old_values:
+          readOnly: true
+        new_values:
+          readOnly: true
+        request_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        ip_address:
+          type: string
+          readOnly: true
+        user_agent:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor
+      - created_at
+      - entity_id
+      - entity_type
+      - id
+      - ip_address
+      - new_values
+      - old_values
+      - request_id
+      - user_agent
+    ChangeRole:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - role
+    ChangeRoleRequest:
+      type: object
+      properties:
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - role
+    PaginatedAuditEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditEvent'
+    RequestCreate:
+      type: object
+      description: 'Narrow create contract: ownership, workflow and audit fields are
+        absent.'
+      properties:
+        request_type:
+          $ref: '#/components/schemas/RequestTypeEnum'
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - details
+      - request_type
+      - title
+    RequestCreateRequest:
+      type: object
+      description: 'Narrow create contract: ownership, workflow and audit fields are
+        absent.'
+      properties:
+        request_type:
+          $ref: '#/components/schemas/RequestTypeEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - details
+      - request_type
+      - title
+    RequestRead:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        requester:
+          type: string
+          format: uuid
+          readOnly: true
+        request_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestTypeEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RequestReadStatusEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        manager_note:
+          type: string
+          readOnly: true
+        reviewed_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        version:
+          type: integer
+          readOnly: true
+        details:
+          type: string
+          readOnly: true
+      required:
+      - cancelled_at
+      - created_at
+      - description
+      - details
+      - id
+      - manager_note
+      - request_type
+      - requester
+      - reviewed_at
+      - reviewed_by
+      - status
+      - title
+      - updated_at
+      - version
+    RequestReadStatusEnum:
+      enum:
+      - DRAFT
+      - PENDING
+      - NEEDS_INFORMATION
+      - APPROVED
+      - REJECTED
+      - CANCELLED
+      - COMPLETED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `PENDING` - Pending
+        * `NEEDS_INFORMATION` - Needs information
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+        * `CANCELLED` - Cancelled
+        * `COMPLETED` - Completed
+    RequestTypeEnum:
+      enum:
+      - LEAVE
+      - OFFICE_WORK
+      - COMPANY_VEHICLE
+      - HOURLY_PERMISSION
+      - TRAINING
+      type: string
+      description: |-
+        * `LEAVE` - Leave
+        * `OFFICE_WORK` - Office work
+        * `COMPANY_VEHICLE` - Company vehicle
+        * `HOURLY_PERMISSION` - Hourly permission
+        * `TRAINING` - Training
+    RoleEnum:
+      enum:
+      - WORKER
+      - MANAGER
+      - ADMIN
+      type: string
+      description: |-
+        * `WORKER` - Worker
+        * `MANAGER` - Manager
+        * `ADMIN` - Admin
+    Status8bbEnum:
+      enum:
+      - PENDING
+      - ACTIVE
+      - SUSPENDED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `ACTIVE` - Active
+        * `SUSPENDED` - Suspended
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Status8bbEnum'
+          readOnly: true
+      required:
+      - email
+      - first_name
+      - id
+      - last_name
+      - role
+      - status
+tags:
+- name: auth
+  description: Registration and JWT lifecycle.
+- name: worker
+  description: Worker-only requests and dashboard.
+- name: manager
+  description: Manager-only review and dashboards.
+- name: admin
+  description: Admin-only users, requests, and audit.
+- name: audit
+  description: Audit logs and audit-event history.
+- name: health
+  description: Public liveness and readiness probes.
