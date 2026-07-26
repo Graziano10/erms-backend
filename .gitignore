@@ -1,9 +1,38 @@
+# Environment
 .env
 .venv/
+venv/
+env/
+
+# Python
 __pycache__/
 *.py[cod]
+*.pyo
+*.pyd
+
+# Testing
 .pytest_cache/
-.ruff_cache/
 .coverage
 htmlcov/
+
+# Linters
+.ruff_cache/
+.mypy_cache/
+
+# Django
 staticfiles/
+media/
+
+# SQLite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+
+# Operating System
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

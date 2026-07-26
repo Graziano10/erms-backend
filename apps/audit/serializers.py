@@ -4,9 +4,19 @@ from .models import AuditEvent
 
 
 class AuditEventSerializer(serializers.ModelSerializer):
-    actor = serializers.UUIDField(source="actor_id", read_only=True)
-
     class Meta:
         model = AuditEvent
-        fields = "__all__"
+        fields = (
+            "id",
+            "actor",
+            "action",
+            "entity_type",
+            "entity_id",
+            "old_values",
+            "new_values",
+            "request_id",
+            "ip_address",
+            "user_agent",
+            "created_at",
+        )
         read_only_fields = fields

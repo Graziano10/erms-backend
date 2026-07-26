@@ -103,15 +103,34 @@ class AdminRequestDetailView(AdminRequestMixin, GenericAPIView):
         return Response({"data": self.get_serializer(obj).data})
 
 
+class AdminUserDashboardDataSerializer(serializers.Serializer):
+    user = AdminUserSerializer()
+    total = serializers.IntegerField()
+    by_status = serializers.DictField(
+        child=serializers.IntegerField()
+    )
+
+
+class AdminUserDashboardResponseSerializer(serializers.Serializer):
+    data = AdminUserDashboardDataSerializer()
+
+
 class AdminUserDashboardView(GenericAPIView):
     permission_classes = (IsAdmin,)
+    serializer_class = AdminUserDashboardResponseSerializer
 
     def get(self, request, pk):
         try:
             user = User.objects.get(pk=pk)
         except User.DoesNotExist as exc:
             raise Http404 from exc
-        counts = dict(user.requests.values_list("status").annotate(Count("id")))
+
+        counts = dict(
+            user.requests
+            .values_list("status")
+            .annotate(total=Count("id"))
+        )
+
         return Response(
             {
                 "data": {
@@ -121,7 +140,6 @@ class AdminUserDashboardView(GenericAPIView):
                 }
             }
         )
-
 
 class AuditListView(GenericAPIView):
     permission_classes = (IsAdmin,)

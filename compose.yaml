@@ -57,9 +57,6 @@ services:
   pgadmin:
     image: dpage/pgadmin4:9
 
-    profiles:
-      - tools
-
     env_file:
       - .env
 
