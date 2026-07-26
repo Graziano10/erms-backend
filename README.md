@@ -1,140 +1,309 @@
-# ERMS backend
+# ERMS Backend
 
-ERMS is a security-focused enterprise request-management REST API. It keeps the
-Worker, Manager, and Admin surfaces separate and supports leave, office-work,
-company-vehicle, hourly-permission, and training requests.
+Enterprise Request Management System
 
-## Architecture and stack
+Production-oriented REST API built with Django, Django REST Framework,
+PostgreSQL and Docker following enterprise backend best practices.
 
-- Python 3.12, Django 5, Django REST Framework, PostgreSQL, Simple JWT, Argon2,
-  and drf-spectacular.
-- Serializers validate API input, selectors scope reads, services perform
-  business changes, permissions enforce RBAC, and validators encode domain rules.
-- Critical workflow and account changes are atomic and lock rows with
-  `select_for_update`; clients also supply `expected_version` to detect stale
-  transitions.
-- Audit events record privileged operations without storing credentials or tokens.
+------------------------------------------------------------------------
 
-## Installation
+## Features
 
-```bash
+### Authentication & Authorization
+
+- JWT Authentication
+- Refresh Token Rotation
+- Role-Based Access Control (RBAC)
+- Object-Level Authorization
+- IDOR Prevention
+
+### Architecture
+
+- Layered Architecture
+- Service Layer
+- Selector Pattern
+- Domain Validators
+- Optimistic Locking
+
+### Security
+
+- Enterprise Security Best Practices
+- Audit Logging
+- Transactional Operations
+- API Rate Limiting
+
+### Tooling
+
+- Docker
+- PostgreSQL
+- OpenAPI (Swagger & ReDoc)
+- Automated Tests
+
+------------------------------------------------------------------------
+
+# Quick Start (Docker)
+
+The fastest way to run the project locally is with Docker.
+
+## 1. Clone the repository
+
+``` bash
+git clone https://github.com/Graziano10/erms-backend.git
+cd erms-backend
+```
+
+## 2. Create the environment file
+
+Linux / macOS
+
+``` bash
+cp .env.example .env
+```
+
+Windows (PowerShell)
+
+``` powershell
+Copy-Item .env.example .env
+```
+
+Edit the environment variables if required.
+
+## 3. Build and start the containers
+
+``` bash
+docker compose up --build
+```
+
+This starts:
+
+-   Django Backend
+-   PostgreSQL
+-   pgAdmin
+
+## 4. Apply database migrations
+
+``` bash
+docker compose exec backend python manage.py migrate
+```
+
+## 5. Generate demo data
+
+``` bash
+docker compose exec backend python manage.py seed_demo
+```
+
+## 6. Open Swagger
+
+Open the interactive API documentation:
+
+    http://127.0.0.1:8000/api/v1/docs/
+
+------------------------------------------------------------------------
+
+# Demo Data
+
+Generate the demo dataset at any time:
+
+``` bash
+docker compose exec backend python manage.py seed_demo
+```
+
+The command is **idempotent**, meaning it can be executed multiple times
+safely.
+
+## Demo Accounts
+
+  Role             Email                   Password
+  ---------------- ----------------------- -----------
+  Admin            `admin@example.com`     `pwd_123`
+  Manager          `manager@example.com`   `pwd_123`
+  Worker           `worker1@example.com`   `pwd_123`
+  Worker           `worker2@example.com`   `pwd_123`
+  Pending Worker   `pending@example.com`   `pwd_123`
+
+### Login Example
+
+``` http
+POST /api/v1/auth/login/
+Content-Type: application/json
+```
+
+``` json
+{
+  "email": "admin@example.com",
+  "password": "pwd_123"
+}
+```
+
+Use the returned access token:
+
+``` http
+Authorization: Bearer <access_token>
+```
+
+Example endpoints:
+
+``` http
+GET /api/v1/admin/dashboard/
+GET /api/v1/manager/dashboard/
+GET /api/v1/worker/dashboard/
+```
+
+The seed command also creates:
+
+-   Default security groups (`ADMIN`, `MANAGER`, `WORKER`)
+-   Sample requests
+-   Multiple workflow states
+-   Sample audit events
+
+> **Note**
+>
+> Demo credentials are intended **only for local development**.
+
+------------------------------------------------------------------------
+
+# Architecture & Stack
+
+## Technology
+
+-   Python 3.12
+-   Django 5
+-   Django REST Framework
+-   PostgreSQL
+-   Simple JWT
+-   Argon2
+-   drf-spectacular
+-   Docker
+
+## Architecture
+
+The project follows a layered architecture:
+
+-   Views expose HTTP endpoints
+-   Serializers validate input/output
+-   Selectors perform read operations
+-   Services implement business logic
+-   Permissions enforce RBAC
+-   Validators implement domain rules
+
+Critical operations are transactional, use `select_for_update`, and
+support optimistic locking through `expected_version`.
+
+------------------------------------------------------------------------
+
+# Manual Installation
+
+``` bash
 python -m venv .venv
 . .venv/bin/activate
 pip install -r requirements.txt
+
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Set `DJANGO_SETTINGS_MODULE=config.settings.development` for local development.
-Production should use `config.settings.production`.
+Development:
 
-## Environment
-
-The application reads configuration only from the environment. Never commit an
-`.env` file containing secrets.
-
-| Variable | Purpose |
-| --- | --- |
-| `DJANGO_SECRET_KEY` | Long, random Django/JWT signing secret (50+ characters in production) |
-| `DJANGO_ALLOWED_HOSTS` | Comma-separated accepted hosts |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database credentials |
-| `POSTGRES_HOST`, `POSTGRES_PORT` | Database endpoint |
-| `DJANGO_CORS_ALLOWED_ORIGINS` | Explicit comma-separated browser origins |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | Explicit trusted CSRF origins |
-| `DJANGO_SECURE_SSL_REDIRECT`, `DJANGO_HSTS_SECONDS` | Transport hardening |
-| `JWT_ACCESS_TOKEN_LIFETIME_MINUTES`, `JWT_REFRESH_TOKEN_LIFETIME_DAYS` | Token lifetimes |
-| `AUTH_*_RATE`, `WORKER_API_RATE`, `MANAGER_API_RATE`, `ADMIN_API_RATE` | Rate limits |
-| `OPENAPI_DOCS_ENABLED` | Enables schema and documentation routes; defaults off in base/production and on in development |
-
-Use a shared production cache (for example Redis) so rate limits apply across all
-processes; the default local-memory cache only coordinates one process.
-
-## API, roles, and workflow
-
-All routes are under `/api/v1/`. Registration creates an inactive, pending Worker;
-only an Admin may approve accounts or change roles. Login returns Bearer access and
-rotating refresh JWTs. Refresh tokens are blacklisted after rotation and logout.
-
-Workers can create and see only their own requests. Managers can review requests
-and access Worker summaries. Admins manage accounts and have global dashboards,
-request visibility, and audit access. Object lookups are scoped before retrieval
-to prevent IDOR.
-
-The main request flow is `DRAFT -> PENDING -> APPROVED/REJECTED/NEEDS_INFORMATION`.
-Information can be provided and resubmitted, approved requests can be completed,
-and only permitted states can be cancelled. Invalid or stale transitions return
-HTTP 409. Request detail payloads are type-specific and validated by allow-list.
-
-Examples (placeholder values only):
-
-```http
-POST /api/v1/auth/register/
-Content-Type: application/json
-
-{"email":"worker@example.invalid","first_name":"Example","last_name":"Worker","password":"correct-horse-placeholder","password_confirmation":"correct-horse-placeholder"}
+``` text
+DJANGO_SETTINGS_MODULE=config.settings.development
 ```
 
-```http
-GET /api/v1/worker/requests/?status=PENDING&page=1&page_size=25
-Authorization: Bearer <access-token>
+Production:
+
+``` text
+DJANGO_SETTINGS_MODULE=config.settings.production
 ```
 
-API errors use a stable JSON error envelope. Depending on the operation, clients
-must handle 400 validation failures, 401 authentication failures, 403 role denial,
-404 inaccessible/missing objects, 409 workflow conflicts, and 429 throttling.
+------------------------------------------------------------------------
 
-## OpenAPI
+# Environment
 
-When `OPENAPI_DOCS_ENABLED=true`:
+Configuration is loaded entirely from environment variables.
 
-- schema: `GET /api/v1/schema/`
-- Swagger UI: `GET /api/v1/docs/`
-- ReDoc: `GET /api/v1/redoc/`
+Never commit `.env` files containing secrets.
 
-The schema describes Bearer JWT authentication, serializers (including read-only
-and write-only fields), filters, pagination, dashboards, health probes, role-based
-surfaces, request types, workflow conflicts, and standard API errors. Documentation
-examples use placeholders only. Documentation is disabled by default in production
-so a deployment cannot expose it merely by enabling `DEBUG`.
+Create a local `.env` from `.env.example`.
 
-## Tests and quality checks
+------------------------------------------------------------------------
 
-```bash
+# API
+
+Base path:
+
+    /api/v1/
+
+Authentication:
+
+-   JWT Bearer Authentication
+-   Refresh Token Rotation
+-   Refresh Token Blacklisting
+-   Logout Token Revocation
+
+Roles:
+
+-   Worker
+-   Manager
+-   Admin
+
+Workflow:
+
+    DRAFT
+      ↓
+    PENDING
+      ↓
+    APPROVED / REJECTED / NEEDS_INFORMATION
+      ↓
+    COMPLETED
+
+------------------------------------------------------------------------
+
+# API Documentation
+
+Available when `OPENAPI_DOCS_ENABLED=true`:
+
+-   `/api/v1/schema/`
+-   `/api/v1/docs/`
+-   `/api/v1/redoc/`
+
+------------------------------------------------------------------------
+
+# Testing
+
+``` bash
 python manage.py check
 python manage.py check --deploy
 python manage.py makemigrations --check --dry-run
+
 pytest
 pytest --cov=apps --cov=config --cov-report=term-missing
+
 ruff check .
+
 docker compose config
 ```
 
-The test suite covers authentication, Argon2, refresh rotation and blacklist,
-logout, RBAC and object isolation, all request types, workflow concurrency, audit,
-safe logging, throttling, health checks, dashboards, and schema exposure.
+------------------------------------------------------------------------
 
-## Docker
+# Security
 
-Create a local `.env`, then run:
+Implemented security mechanisms include:
 
-```bash
-docker compose config
-docker compose up --build
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py createsuperuser
-```
+- JWT Authentication
+- Role-Based Access Control (RBAC)
+- Object-Level Authorization
+- IDOR Prevention
+- Argon2 Password Hashing
+- Audit Logging
+- Optimistic Locking
+- Transactional Operations
+- Database Row Locking (`select_for_update`)
+- API Rate Limiting
+- CORS Allow-list
+- HTTPS-ready Configuration
 
-## Security decisions and known limitations
+------------------------------------------------------------------------
 
-Access is denied by default; client-supplied roles and ownership are never trusted;
-input serializers reject unexpected privileged fields; CORS is allow-list only;
-passwords use Django's Argon2 hasher; logs redact sensitive headers and bodies; and
-production disables `DEBUG`, requires hosts and a strong secret, redirects HTTPS,
-and enables secure cookies and HSTS.
+# License
 
-The API does not provide a frontend, WebSockets, background processing, or file
-storage. Readiness requires PostgreSQL. Rate limiting requires a shared cache in a
-multi-process deployment. Schema pages load their UI assets according to
-drf-spectacular's configured distribution and may require network access in a
-browser unless those assets are self-hosted.
+This project is intended for educational and portfolio purposes.
