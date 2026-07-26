@@ -5,6 +5,9 @@ drf-spectacular==0.28.0
 django-cors-headers==4.7.0
 argon2-cffi==25.1.0
 psycopg[binary]==3.2.9
+
 pytest==8.4.1
 pytest-django==4.11.1
+pytest-cov==6.2.1
+
 ruff==0.12.8

@@ -1,15 +1,14 @@
 # ERMS Backend
 
-Enterprise Request Management System
+Enterprise Request Management System (ERMS) is a production-oriented REST API built with **Django**, **Django REST Framework**, **PostgreSQL**, and **Docker**.
 
-Production-oriented REST API built with Django, Django REST Framework,
-PostgreSQL and Docker following enterprise backend best practices.
+The project demonstrates enterprise backend development practices including layered architecture, secure authentication, role-based authorization, transactional business logic, audit logging, optimistic locking, automated testing, and OpenAPI documentation.
 
-------------------------------------------------------------------------
+---
 
-## Features
+# Features
 
-### Authentication & Authorization
+## Authentication & Authorization
 
 - JWT Authentication
 - Refresh Token Rotation
@@ -17,7 +16,7 @@ PostgreSQL and Docker following enterprise backend best practices.
 - Object-Level Authorization
 - IDOR Prevention
 
-### Architecture
+## Architecture
 
 - Layered Architecture
 - Service Layer
@@ -25,110 +24,172 @@ PostgreSQL and Docker following enterprise backend best practices.
 - Domain Validators
 - Optimistic Locking
 
-### Security
+## Security
 
-- Enterprise Security Best Practices
 - Audit Logging
 - Transactional Operations
+- Database Row Locking (`select_for_update`)
 - API Rate Limiting
+- Argon2 Password Hashing
+- CORS Allow-list
+- HTTPS-ready Configuration
 
-### Tooling
+## Developer Experience
 
 - Docker
 - PostgreSQL
 - OpenAPI (Swagger & ReDoc)
 - Automated Tests
+- Ruff
+- Pytest
 
-------------------------------------------------------------------------
+---
 
-# Quick Start (Docker)
+# Technology Stack
 
-The fastest way to run the project locally is with Docker.
+| Category | Technology |
+|-----------|------------|
+| Language | Python 3.12 |
+| Framework | Django 5 |
+| API | Django REST Framework |
+| Database | PostgreSQL |
+| Authentication | Simple JWT |
+| Password Hashing | Argon2 |
+| API Documentation | drf-spectacular |
+| Containerization | Docker |
+| Testing | Pytest |
+| Code Quality | Ruff |
 
-## 1. Clone the repository
+---
 
-``` bash
+# Project Architecture
+
+The project follows a layered architecture designed to keep business logic isolated from HTTP concerns.
+
+```
+HTTP Request
+      │
+      ▼
+ Views
+      │
+      ▼
+ Serializers
+      │
+      ▼
+ Services
+      │
+      ├────────► Validators
+      │
+      ├────────► Selectors
+      │
+      ▼
+ Database
+```
+
+Business rules are implemented inside the Service Layer while Selectors are responsible for read operations only.
+
+Critical operations are transactional, use database row locking (`select_for_update`) and support optimistic locking through `expected_version`.
+
+---
+
+# Quick Start
+
+## Clone the repository
+
+```bash
 git clone https://github.com/Graziano10/erms-backend.git
 cd erms-backend
 ```
 
-## 2. Create the environment file
+## Create the environment file
 
 Linux / macOS
 
-``` bash
+```bash
 cp .env.example .env
 ```
 
 Windows (PowerShell)
 
-``` powershell
+```powershell
 Copy-Item .env.example .env
 ```
 
-Edit the environment variables if required.
+Edit the environment variables if necessary.
 
-## 3. Build and start the containers
+---
 
-``` bash
-docker compose up --build
+## Build and start the containers
+
+```bash
+docker compose up --build -d
 ```
 
-This starts:
+The application starts:
 
--   Django Backend
--   PostgreSQL
--   pgAdmin
+- Django Backend
+- PostgreSQL
+- pgAdmin
 
-## 4. Apply database migrations
+---
 
-``` bash
+## Apply database migrations
+
+```bash
 docker compose exec backend python manage.py migrate
 ```
 
-## 5. Generate demo data
+---
 
-``` bash
+## Generate demo data
+
+```bash
 docker compose exec backend python manage.py seed_demo
 ```
-
-## 6. Open Swagger
-
-Open the interactive API documentation:
-
-    http://127.0.0.1:8000/api/v1/docs/
-
-------------------------------------------------------------------------
 
 # Demo Data
 
-Generate the demo dataset at any time:
+Generate the demo dataset at any time.
 
-``` bash
+```bash
 docker compose exec backend python manage.py seed_demo
 ```
 
-The command is **idempotent**, meaning it can be executed multiple times
-safely.
+The command is **idempotent**, meaning it can be executed safely multiple times.
 
 ## Demo Accounts
 
-  Role             Email                   Password
-  ---------------- ----------------------- -----------
-  Admin            `admin@example.com`     `pwd_123`
-  Manager          `manager@example.com`   `pwd_123`
-  Worker           `worker1@example.com`   `pwd_123`
-  Worker           `worker2@example.com`   `pwd_123`
-  Pending Worker   `pending@example.com`   `pwd_123`
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@example.com | pwd_123 |
+| Manager | manager@example.com | pwd_123 |
+| Worker | worker1@example.com | pwd_123 |
+| Worker | worker2@example.com | pwd_123 |
+| Pending Worker | pending@example.com | pwd_123 |
 
-### Login Example
+---
 
-``` http
+# API Documentation
+
+Interactive API documentation is available after starting the application.
+
+| Documentation | URL |
+|---------------|-----|
+| Swagger UI | http://127.0.0.1:8000/api/v1/docs/ |
+| ReDoc | http://127.0.0.1:8000/api/v1/redoc/ |
+
+Additional endpoint documentation is available in the `API.md` files.
+
+---
+
+## Login Example
+
+```http
 POST /api/v1/auth/login/
 Content-Type: application/json
 ```
 
-``` json
+```json
 {
   "email": "admin@example.com",
   "password": "pwd_123"
@@ -137,13 +198,13 @@ Content-Type: application/json
 
 Use the returned access token:
 
-``` http
+```http
 Authorization: Bearer <access_token>
 ```
 
-Example endpoints:
+Example protected endpoints:
 
-``` http
+```http
 GET /api/v1/admin/dashboard/
 GET /api/v1/manager/dashboard/
 GET /api/v1/worker/dashboard/
@@ -151,159 +212,78 @@ GET /api/v1/worker/dashboard/
 
 The seed command also creates:
 
--   Default security groups (`ADMIN`, `MANAGER`, `WORKER`)
--   Sample requests
--   Multiple workflow states
--   Sample audit events
+- Default security groups
+- Sample requests
+- Workflow states
+- Audit events
 
-> **Note**
->
-> Demo credentials are intended **only for local development**.
+> Demo credentials are intended for local development only.
 
-------------------------------------------------------------------------
-
-# Architecture & Stack
-
-## Technology
-
--   Python 3.12
--   Django 5
--   Django REST Framework
--   PostgreSQL
--   Simple JWT
--   Argon2
--   drf-spectacular
--   Docker
-
-## Architecture
-
-The project follows a layered architecture:
-
--   Views expose HTTP endpoints
--   Serializers validate input/output
--   Selectors perform read operations
--   Services implement business logic
--   Permissions enforce RBAC
--   Validators implement domain rules
-
-Critical operations are transactional, use `select_for_update`, and
-support optimistic locking through `expected_version`.
-
-------------------------------------------------------------------------
-
-# Manual Installation
-
-``` bash
-python -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
-
-Development:
-
-``` text
-DJANGO_SETTINGS_MODULE=config.settings.development
-```
-
-Production:
-
-``` text
-DJANGO_SETTINGS_MODULE=config.settings.production
-```
-
-------------------------------------------------------------------------
+---
 
 # Environment
 
-Configuration is loaded entirely from environment variables.
+Application configuration is loaded entirely from environment variables.
 
-Never commit `.env` files containing secrets.
+Create a local `.env` file starting from `.env.example`.
 
-Create a local `.env` from `.env.example`.
+Never commit secrets to the repository.
 
-------------------------------------------------------------------------
-
-# API
-
-Base path:
-
-    /api/v1/
-
-Authentication:
-
--   JWT Bearer Authentication
--   Refresh Token Rotation
--   Refresh Token Blacklisting
--   Logout Token Revocation
-
-Roles:
-
--   Worker
--   Manager
--   Admin
-
-Workflow:
-
-    DRAFT
-      ↓
-    PENDING
-      ↓
-    APPROVED / REJECTED / NEEDS_INFORMATION
-      ↓
-    COMPLETED
-
-------------------------------------------------------------------------
-
-# API Documentation
-
-Available when `OPENAPI_DOCS_ENABLED=true`:
-
--   `/api/v1/schema/`
--   `/api/v1/docs/`
--   `/api/v1/redoc/`
-
-------------------------------------------------------------------------
+---
 
 # Testing
 
-``` bash
-python manage.py check
-python manage.py check --deploy
-python manage.py makemigrations --check --dry-run
+Run the validation suite inside the backend container.
 
-pytest
-pytest --cov=apps --cov=config --cov-report=term-missing
-
-ruff check .
-
+```bash
 docker compose config
+
+docker compose exec backend python manage.py check
+docker compose exec backend python manage.py check --deploy
+docker compose exec backend python manage.py makemigrations --check --dry-run
+
+docker compose exec backend pytest -q
+docker compose exec backend pytest --cov=apps --cov=config --cov-report=term-missing
+
+docker compose exec backend ruff check .
 ```
 
-------------------------------------------------------------------------
+---
 
 # Security
 
 Implemented security mechanisms include:
 
 - JWT Authentication
+- Refresh Token Rotation
 - Role-Based Access Control (RBAC)
 - Object-Level Authorization
 - IDOR Prevention
-- Argon2 Password Hashing
 - Audit Logging
+- Argon2 Password Hashing
+- Transactional Business Operations
 - Optimistic Locking
-- Transactional Operations
 - Database Row Locking (`select_for_update`)
 - API Rate Limiting
 - CORS Allow-list
 - HTTPS-ready Configuration
 
-------------------------------------------------------------------------
+---
+
+# Roadmap
+
+The following features are planned for future releases and are not yet part of the current implementation.
+
+- [ ] CI/CD pipeline with GitHub Actions (optional Jenkins support)
+- [ ] AWS S3 file storage
+- [ ] Production deployment on AWS EC2
+- [ ] Advanced search and filtering
+- [ ] CSV, Excel and PDF data export
+- [ ] Multi-Factor Authentication (MFA)
+- [ ] Prometheus & Grafana monitoring
+- [ ] Production-grade Docker configuration
+- [ ] Preview environments for Pull Requests
 
 # License
 
-This project is intended for educational and portfolio purposes.
+This repository is intended for educational purposes and as a portfolio project demonstrating enterprise backend engineering practices.

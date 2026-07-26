@@ -2,7 +2,7 @@ import logging
 
 from django.contrib.auth import authenticate
 from django.db import IntegrityError
-from rest_framework import exceptions, serializers, status
+from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -12,6 +12,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.audit.services import record_audit
 
+from .exceptions import InvalidCredentials
 from .serializers import (
     ChangePasswordSerializer,
     LoginSerializer,
@@ -70,15 +71,24 @@ class LoginView(APIView):
     def post(self, request: Request) -> Response:
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+
         user = authenticate(request=request, **serializer.validated_data)
+
         if user is None:
             logger.warning("login failed", extra={"event": "login_failed"})
-            raise exceptions.AuthenticationFailed(GENERIC_LOGIN_ERROR)
+            raise InvalidCredentials()
+
         refresh = RefreshToken.for_user(user)
+
         record_audit(
-            actor=user, action="login.succeeded", entity_type="user", entity_id=user.pk
+            actor=user,
+            action="login.succeeded",
+            entity_type="user",
+            entity_id=user.pk,
         )
+
         logger.info("login succeeded", extra={"event": "login_succeeded"})
+
         return Response(
             {
                 "data": {

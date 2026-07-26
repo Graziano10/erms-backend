@@ -1,6 +1,5 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
-from rest_framework_simplejwt.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from apps.users.models import User
@@ -64,19 +63,34 @@ class LoginSerializer(serializers.Serializer):
 
 
 class SecureTokenRefreshSerializer(TokenRefreshSerializer):
-    default_error_messages = {"invalid": "Token non valido o non disponibile."}
+    default_error_messages = {
+        "invalid": "Token non valido o non disponibile."
+    }
 
     def validate(self, attrs):
         try:
-            user_id = self.token_class(attrs["refresh"])["user_id"]
-            user = User.objects.filter(pk=user_id).only("status", "is_active").first()
-            if not user or not user.is_active or user.status != User.Status.ACTIVE:
-                raise AuthenticationFailed(self.error_messages["invalid"])
+            token = self.token_class(attrs["refresh"])
+            user_id = token["user_id"]
+
+            user = User.objects.filter(
+                pk=user_id,
+                is_active=True,
+                status=User.Status.ACTIVE,
+            ).first()
+
+            if user is None:
+                raise serializers.ValidationError(
+                    self.error_messages["invalid"]
+                )
+
             return super().validate(attrs)
-        except AuthenticationFailed:
+
+        except serializers.ValidationError:
             raise
         except Exception as exc:
-            raise AuthenticationFailed(self.error_messages["invalid"]) from exc
+            raise serializers.ValidationError(
+                self.error_messages["invalid"]
+            ) from exc
 
 
 class LogoutSerializer(serializers.Serializer):

@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timedelta
+from datetime import time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
@@ -21,7 +21,6 @@ from apps.requests_management.models import (
     TrainingRequestDetails,
 )
 from apps.users.models import User
-
 
 DEMO_PASSWORD = "pwd_123"
 
