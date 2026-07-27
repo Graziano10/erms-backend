@@ -14,6 +14,8 @@ paths:
       operationId: admin_audit_logs_retrieve
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -26,6 +28,8 @@ paths:
       operationId: admin_dashboard_retrieve
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -38,6 +42,8 @@ paths:
       operationId: admin_requests_retrieve
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -57,6 +63,8 @@ paths:
         required: true
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -69,6 +77,8 @@ paths:
       operationId: admin_users_retrieve
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -88,6 +98,8 @@ paths:
         required: true
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -107,6 +119,8 @@ paths:
         required: true
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -122,6 +136,8 @@ paths:
         required: true
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -143,6 +159,8 @@ paths:
             schema:
               $ref: '#/components/schemas/ChangeRoleRequest'
         required: true
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -162,6 +180,8 @@ paths:
         required: true
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -181,6 +201,8 @@ paths:
         required: true
       tags:
       - admin
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -196,6 +218,8 @@ paths:
           type: integer
       tags:
       - audit
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -215,6 +239,8 @@ paths:
           type: integer
       tags:
       - audit
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -227,55 +253,180 @@ paths:
       operationId: auth_change_password_create
       tags:
       - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - jwtAuth: []
       responses:
-        '200':
-          description: No response body
+        '204':
+          description: Password changed and outstanding refresh tokens blacklisted;
+            no response body.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/login/:
     post:
       operationId: auth_login_create
       tags:
       - auth
-      security:
-      - {}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/logout/:
     post:
       operationId: auth_logout_create
       tags:
       - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+        required: true
+      security:
+      - jwtAuth: []
       responses:
-        '200':
-          description: No response body
+        '204':
+          description: Refresh token blacklisted; no response body.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/me/:
     get:
       operationId: auth_me_retrieve
       tags:
       - auth
+      security:
+      - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh_create
       tags:
       - auth
-      security:
-      - {}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SecureTokenRefreshRequest'
+        required: true
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/auth/register/:
     post:
       operationId: auth_register_create
       tags:
       - auth
-      security:
-      - {}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationRequest'
+        required: true
       responses:
-        '200':
-          description: No response body
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
   /api/v1/health/:
     get:
       operationId: health_retrieve
@@ -301,6 +452,8 @@ paths:
       operationId: manager_dashboard_retrieve
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -313,6 +466,8 @@ paths:
       operationId: manager_me_retrieve
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -321,6 +476,8 @@ paths:
       operationId: manager_requests_retrieve
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -340,6 +497,8 @@ paths:
         required: true
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -359,6 +518,8 @@ paths:
         required: true
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -378,6 +539,8 @@ paths:
         required: true
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -397,6 +560,8 @@ paths:
         required: true
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -416,6 +581,8 @@ paths:
         required: true
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -428,6 +595,8 @@ paths:
       operationId: manager_workers_retrieve
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -447,6 +616,8 @@ paths:
         required: true
       tags:
       - manager
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -455,6 +626,8 @@ paths:
       operationId: worker_dashboard_retrieve
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -467,6 +640,8 @@ paths:
       operationId: worker_me_retrieve
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           description: No response body
@@ -475,6 +650,8 @@ paths:
       operationId: worker_requests_retrieve
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -492,6 +669,8 @@ paths:
             schema:
               $ref: '#/components/schemas/RequestCreateRequest'
         required: true
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -511,6 +690,8 @@ paths:
         required: true
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -529,6 +710,8 @@ paths:
         required: true
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -548,6 +731,8 @@ paths:
         required: true
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -567,6 +752,8 @@ paths:
         required: true
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -586,6 +773,8 @@ paths:
         required: true
       tags:
       - worker
+      security:
+      - jwtAuth: []
       responses:
         '200':
           content:
@@ -752,6 +941,20 @@ components:
       - old_values
       - request_id
       - user_agent
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - current_password
+      - new_password
     ChangeRole:
       type: object
       properties:
@@ -766,6 +969,110 @@ components:
           $ref: '#/components/schemas/RoleEnum'
       required:
       - role
+    ErrorDetail:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        details:
+          readOnly: true
+        request_id:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - details
+      - message
+      - request_id
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          allOf:
+          - $ref: '#/components/schemas/ErrorDetail'
+          readOnly: true
+      required:
+      - error
+    LoginData:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/LoginUser'
+          readOnly: true
+      required:
+      - access
+      - refresh
+      - user
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    LoginResponse:
+      type: object
+      properties:
+        data:
+          allOf:
+          - $ref: '#/components/schemas/LoginData'
+          readOnly: true
+      required:
+      - data
+    LoginUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+      required:
+      - email
+      - first_name
+      - id
+      - last_name
+      - role
+    LogoutRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - refresh
     PaginatedAuditEventList:
       type: object
       required:
@@ -789,6 +1096,56 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    RefreshData:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+    RefreshResponse:
+      type: object
+      properties:
+        data:
+          allOf:
+          - $ref: '#/components/schemas/RefreshData'
+          readOnly: true
+      required:
+      - data
+    RegistrationRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        first_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        last_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+        password_confirmation:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+      - password_confirmation
     RequestCreate:
       type: object
       description: 'Narrow create contract: ownership, workflow and audit fields are
@@ -942,6 +1299,14 @@ components:
         * `WORKER` - Worker
         * `MANAGER` - Manager
         * `ADMIN` - Admin
+    SecureTokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
     Status8bbEnum:
       enum:
       - PENDING
@@ -984,6 +1349,20 @@ components:
       - last_name
       - role
       - status
+    UserResponse:
+      type: object
+      properties:
+        data:
+          allOf:
+          - $ref: '#/components/schemas/User'
+          readOnly: true
+      required:
+      - data
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
 tags:
 - name: auth
   description: Registration and JWT lifecycle.

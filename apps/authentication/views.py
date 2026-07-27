@@ -2,6 +2,7 @@ import logging
 
 from django.contrib.auth import authenticate
 from django.db import IntegrityError
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
@@ -15,11 +16,15 @@ from apps.audit.services import record_audit
 from .exceptions import InvalidCredentials
 from .serializers import (
     ChangePasswordSerializer,
+    ErrorResponseSerializer,
+    LoginResponseSerializer,
     LoginSerializer,
     LoginUserSerializer,
     LogoutSerializer,
+    RefreshResponseSerializer,
     RegistrationSerializer,
     SecureTokenRefreshSerializer,
+    UserResponseSerializer,
     UserSerializer,
 )
 from .services import change_password, record_logout, register_user
@@ -35,6 +40,15 @@ class RegisterView(APIView):
     throttle_classes = (SecurityScopedRateThrottle,)
     throttle_scope = "register"
 
+    @extend_schema(
+        request=RegistrationSerializer,
+        responses={
+            201: UserResponseSerializer,
+            400: ErrorResponseSerializer,
+            429: ErrorResponseSerializer,
+        },
+        auth=[],
+    )
     def post(self, request: Request) -> Response:
         serializer = RegistrationSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -58,6 +72,9 @@ class RegisterView(APIView):
 class MeView(APIView):
     permission_classes = (IsAuthenticated,)
 
+    @extend_schema(
+        responses={200: UserResponseSerializer, 401: ErrorResponseSerializer}
+    )
     def get(self, request: Request) -> Response:
         return Response({"data": UserSerializer(request.user).data})
 
@@ -68,6 +85,16 @@ class LoginView(APIView):
     throttle_classes = (SecurityScopedRateThrottle,)
     throttle_scope = "login"
 
+    @extend_schema(
+        request=LoginSerializer,
+        responses={
+            200: LoginResponseSerializer,
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            429: ErrorResponseSerializer,
+        },
+        auth=[],
+    )
     def post(self, request: Request) -> Response:
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -106,6 +133,15 @@ class RefreshView(APIView):
     throttle_classes = (SecurityScopedRateThrottle,)
     throttle_scope = "refresh"
 
+    @extend_schema(
+        request=SecureTokenRefreshSerializer,
+        responses={
+            200: RefreshResponseSerializer,
+            400: ErrorResponseSerializer,
+            429: ErrorResponseSerializer,
+        },
+        auth=[],
+    )
     def post(self, request: Request) -> Response:
         serializer = SecureTokenRefreshSerializer(data=request.data)
         if not serializer.is_valid():
@@ -116,6 +152,16 @@ class RefreshView(APIView):
 
 
 class LogoutView(APIView):
+    @extend_schema(
+        request=LogoutSerializer,
+        responses={
+            204: OpenApiResponse(
+                description="Refresh token blacklisted; no response body."
+            ),
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = LogoutSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -137,6 +183,20 @@ class ChangePasswordView(APIView):
     throttle_classes = (SecurityScopedRateThrottle,)
     throttle_scope = "change_password"
 
+    @extend_schema(
+        request=ChangePasswordSerializer,
+        responses={
+            204: OpenApiResponse(
+                description=(
+                    "Password changed and outstanding refresh tokens blacklisted; "
+                    "no response body."
+                )
+            ),
+            400: ErrorResponseSerializer,
+            401: ErrorResponseSerializer,
+            429: ErrorResponseSerializer,
+        },
+    )
     def post(self, request: Request) -> Response:
         serializer = ChangePasswordSerializer(
             data=request.data, context={"request": request}
