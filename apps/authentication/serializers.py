@@ -63,9 +63,7 @@ class LoginSerializer(serializers.Serializer):
 
 
 class SecureTokenRefreshSerializer(TokenRefreshSerializer):
-    default_error_messages = {
-        "invalid": "Token non valido o non disponibile."
-    }
+    default_error_messages = {"invalid": "Token non valido o non disponibile."}
 
     def validate(self, attrs):
         try:
@@ -79,18 +77,14 @@ class SecureTokenRefreshSerializer(TokenRefreshSerializer):
             ).first()
 
             if user is None:
-                raise serializers.ValidationError(
-                    self.error_messages["invalid"]
-                )
+                raise serializers.ValidationError(self.error_messages["invalid"])
 
             return super().validate(attrs)
 
         except serializers.ValidationError:
             raise
         except Exception as exc:
-            raise serializers.ValidationError(
-                self.error_messages["invalid"]
-            ) from exc
+            raise serializers.ValidationError(self.error_messages["invalid"]) from exc
 
 
 class LogoutSerializer(serializers.Serializer):
@@ -104,3 +98,37 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate_new_password(self, value):
         validate_password(value, user=self.context["request"].user)
         return value
+
+
+class UserResponseSerializer(serializers.Serializer):
+    data = UserSerializer(read_only=True)
+
+
+class LoginDataSerializer(serializers.Serializer):
+    access = serializers.CharField(read_only=True)
+    refresh = serializers.CharField(read_only=True)
+    user = LoginUserSerializer(read_only=True)
+
+
+class LoginResponseSerializer(serializers.Serializer):
+    data = LoginDataSerializer(read_only=True)
+
+
+class RefreshDataSerializer(serializers.Serializer):
+    access = serializers.CharField(read_only=True)
+    refresh = serializers.CharField(read_only=True)
+
+
+class RefreshResponseSerializer(serializers.Serializer):
+    data = RefreshDataSerializer(read_only=True)
+
+
+class ErrorDetailSerializer(serializers.Serializer):
+    code = serializers.CharField(read_only=True)
+    message = serializers.CharField(read_only=True)
+    details = serializers.JSONField(read_only=True)
+    request_id = serializers.CharField(read_only=True)
+
+
+class ErrorResponseSerializer(serializers.Serializer):
+    error = ErrorDetailSerializer(read_only=True)

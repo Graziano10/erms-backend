@@ -41,6 +41,27 @@ Authorization: Bearer <access_token>
 | `POST` | `/api/v1/auth/change-password/` | Required | Change the authenticated user's password |
 | `GET` | `/api/v1/auth/me/` | Required | Return the authenticated user's profile |
 
+Registration accepts `email`, `first_name`, `last_name`, `password`, and
+`password_confirmation`. It returns `201` with `data` containing the new user's
+`id`, `email`, names, `role`, and `status`. New registrations have role `WORKER`
+and status `PENDING`. Login accepts `email` and `password`; its `data` response
+contains `access`, `refresh`, and a user object (`id`, `email`, names, and
+`role`). `/me/` returns the same profile plus `status`.
+
+Refresh and logout accept a JSON `refresh` field. Refresh-token rotation is
+enabled: a successful refresh returns new `access` and `refresh` values and
+blacklists the submitted token. Logout requires bearer authentication, verifies
+that the refresh token belongs to that user, blacklists it, and returns `204`
+without a body. Password change requires `current_password` and `new_password`,
+blacklists the user's outstanding refresh tokens, and returns `204` without a
+body. Roles are `WORKER`, `MANAGER`, and `ADMIN`; account statuses are `PENDING`,
+`ACTIVE`, and `SUSPENDED`.
+
+Tokens are returned only in JSON and are sent only through the `Authorization`
+header; the backend does not set authentication cookies. Consequently these JWT
+API calls do not use cookie-based CSRF authentication. CORS is allow-list based,
+and credentialed cross-origin requests are disabled.
+
 ### Login Example
 
 ```http
@@ -251,7 +272,12 @@ also checks:
 
 ```json
 {
-  "detail": "Authentication credentials were not provided."
+  "error": {
+    "code": "authentication_failed",
+    "message": "Autenticazione non riuscita.",
+    "details": {},
+    "request_id": "<request_id>"
+  }
 }
 ```
 
@@ -313,6 +339,12 @@ docker compose exec backend python manage.py seed_demo
 ## Source of Truth
 
 This file is a human-readable overview.
+
+Regenerate and validate the committed schema with:
+
+```bash
+python manage.py spectacular --file docs/erms_backend_API_BE.yaml --validate
+```
 
 The generated OpenAPI schema and Swagger UI remain the authoritative source for:
 
