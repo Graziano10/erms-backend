@@ -126,6 +126,16 @@ def test_complete_openapi_contract_matches_wired_api_and_has_no_structural_gaps(
     operation_ids = [operation["operationId"] for operation in operations.values()]
     assert len(operation_ids) == len(set(operation_ids))
 
+    body_capable_operations = {
+        key for key in operations if key[1] in {"post", "put", "patch"}
+    }
+    operations_without_request_bodies = {
+        key
+        for key in body_capable_operations
+        if "requestBody" not in operations[key]
+    }
+    assert operations_without_request_bodies == EMPTY_REQUEST_OPERATIONS
+
     for (path, method), operation in operations.items():
         assert operation.get("security", []) == (
             [] if path in PUBLIC_PATHS else [{"jwtAuth": []}]
