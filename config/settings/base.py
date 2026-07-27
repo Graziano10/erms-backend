@@ -268,7 +268,28 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "AccountStatus": (
+            ("PENDING", "Pending"),
+            ("ACTIVE", "Active"),
+            ("SUSPENDED", "Suspended"),
+        ),
+        "RequestStatus": (
+            ("DRAFT", "Draft"),
+            ("PENDING", "Pending"),
+            ("NEEDS_INFORMATION", "Needs information"),
+            ("APPROVED", "Approved"),
+            ("REJECTED", "Rejected"),
+            ("CANCELLED", "Cancelled"),
+            ("COMPLETED", "Completed"),
+        ),
+    },
     "SCHEMA_PATH_PREFIX": r"/api/v1",
+    "PREPROCESSING_HOOKS": ["apps.common.openapi.api_v1_endpoints_only"],
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "apps.common.openapi.add_standard_error_contracts",
+    ],
     "TAGS": [
         {
             "name": "auth",

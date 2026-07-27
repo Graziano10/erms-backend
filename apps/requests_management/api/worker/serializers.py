@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from ...enums import RequestType
@@ -8,6 +9,7 @@ from ...services import create_request
 class RequestReadSerializer(serializers.ModelSerializer):
     details = serializers.SerializerMethodField()
 
+    @extend_schema_field(serializers.DictField(allow_null=True))
     def get_details(self, obj):
         relation = {
             RequestType.LEAVE: "leave_details",

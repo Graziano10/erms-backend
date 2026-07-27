@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Count
 from django.http import Http404
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
@@ -19,8 +20,13 @@ from ...selectors import (
     requests_for_manager,
 )
 from ...services import transition_request
-from ..common import RequestListMixin, optimized_requests
+from ..common import RequestFilterSerializer, RequestListMixin, optimized_requests
 from ..dashboard_serializers import DashboardRequestSerializer, PublicWorkerSerializer
+from ..schema import (
+    ManagerDashboardResponseSerializer,
+    RequestResponseSerializer,
+    WorkerDetailDashboardResponseSerializer,
+)
 from ..worker.serializers import RequestReadSerializer
 from .serializers import ReviewActionSerializer
 
@@ -40,6 +46,9 @@ class ManagerMixin:
 
 
 class ManagerDashboardView(ManagerMixin, GenericAPIView):
+    @extend_schema(
+        responses={200: ManagerDashboardResponseSerializer}, tags=["manager"]
+    )
     def get(self, request):
         queryset = requests_for_manager(request.user)
         worker_rows = queryset.values(
@@ -66,11 +75,17 @@ class ManagerDashboardView(ManagerMixin, GenericAPIView):
 
 
 class ManagerRequestListView(RequestListMixin, ManagerMixin, GenericAPIView):
+    @extend_schema(
+        parameters=[RequestFilterSerializer],
+        responses={200: RequestReadSerializer(many=True)},
+        tags=["manager"],
+    )
     def get(self, request):
         return self.list_response(self.get_queryset())
 
 
 class ManagerRequestDetailView(ManagerMixin, GenericAPIView):
+    @extend_schema(responses={200: RequestResponseSerializer}, tags=["manager"])
     def get(self, request, pk):
         return Response({"data": self.get_serializer(self.request_object()).data})
 
@@ -78,6 +93,11 @@ class ManagerRequestDetailView(ManagerMixin, GenericAPIView):
 class ManagerActionView(ManagerMixin, GenericAPIView):
     target_status = None
 
+    @extend_schema(
+        request=ReviewActionSerializer,
+        responses={200: RequestResponseSerializer},
+        tags=["manager"],
+    )
     def post(self, request, pk):
         self.request_object()
         serializer = ReviewActionSerializer(
@@ -126,6 +146,7 @@ class WorkerListView(GenericAPIView):
     serializer_class = UserSerializer
     pagination_class = SafePageNumberPagination
 
+    @extend_schema(responses={200: UserSerializer(many=True)}, tags=["manager"])
     def get(self, request):
         queryset = User.objects.filter(role=User.Role.WORKER, is_active=True)
         page = self.paginate_queryset(queryset)
@@ -134,7 +155,11 @@ class WorkerListView(GenericAPIView):
 
 class WorkerDashboardView(GenericAPIView):
     permission_classes = (IsManager,)
+    serializer_class = WorkerDetailDashboardResponseSerializer
 
+    @extend_schema(
+        responses={200: WorkerDetailDashboardResponseSerializer}, tags=["manager"]
+    )
     def get(self, request, pk):
         try:
             worker = User.objects.get(pk=pk, role=User.Role.WORKER, is_active=True)
