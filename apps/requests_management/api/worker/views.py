@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.http import Http404
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
@@ -15,8 +16,9 @@ from ...selectors import (
     requests_for_worker,
 )
 from ...services import transition_request, update_worker_request
-from ..common import RequestListMixin, optimized_requests
+from ..common import RequestFilterSerializer, RequestListMixin, optimized_requests
 from ..dashboard_serializers import DashboardRequestSerializer
+from ..schema import RequestResponseSerializer, WorkerDashboardResponseSerializer
 from .serializers import (
     ProvideInformationSerializer,
     RequestActionSerializer,
@@ -53,6 +55,7 @@ class WorkerRequestMixin:
 
 
 class WorkerDashboardView(WorkerRequestMixin, GenericAPIView):
+    @extend_schema(responses={200: WorkerDashboardResponseSerializer}, tags=["worker"])
     def get(self, request):
         queryset = requests_for_worker(request.user)
         return Response(
@@ -76,9 +79,19 @@ class WorkerRequestListCreateView(RequestListMixin, WorkerRequestMixin, GenericA
             else RequestReadSerializer
         )
 
+    @extend_schema(
+        parameters=[RequestFilterSerializer],
+        responses={200: RequestReadSerializer(many=True)},
+        tags=["worker"],
+    )
     def get(self, request):
         return self.list_response(self.get_queryset())
 
+    @extend_schema(
+        request=RequestCreateSerializer,
+        responses={201: RequestResponseSerializer},
+        tags=["worker"],
+    )
     def post(self, request):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -89,9 +102,15 @@ class WorkerRequestListCreateView(RequestListMixin, WorkerRequestMixin, GenericA
 
 
 class WorkerRequestDetailView(WorkerRequestMixin, GenericAPIView):
+    @extend_schema(responses={200: RequestResponseSerializer}, tags=["worker"])
     def get(self, request, pk):
         return Response({"data": self.get_serializer(self.get_object()).data})
 
+    @extend_schema(
+        request=RequestUpdateSerializer,
+        responses={200: RequestResponseSerializer},
+        tags=["worker"],
+    )
     def patch(self, request, pk):
         serializer = RequestUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -108,6 +127,11 @@ class WorkerRequestDetailView(WorkerRequestMixin, GenericAPIView):
 class WorkerActionView(WorkerRequestMixin, GenericAPIView):
     target_status = None
 
+    @extend_schema(
+        request=RequestActionSerializer,
+        responses={200: RequestResponseSerializer},
+        tags=["worker"],
+    )
     def post(self, request, pk):
         self.get_object()
         serializer = RequestActionSerializer(data=request.data)
@@ -132,6 +156,11 @@ class CancelRequestView(WorkerActionView):
 
 
 class ProvideInformationView(WorkerRequestMixin, GenericAPIView):
+    @extend_schema(
+        request=ProvideInformationSerializer,
+        responses={200: RequestResponseSerializer},
+        tags=["worker"],
+    )
     def post(self, request, pk):
         self.get_object()
         serializer = ProvideInformationSerializer(data=request.data)

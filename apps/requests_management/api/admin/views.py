@@ -1,5 +1,6 @@
 from django.db.models import Count
 from django.http import Http404
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
@@ -18,8 +19,9 @@ from ...selectors import (
     request_type_counts,
     requests_for_admin,
 )
-from ..common import RequestListMixin, optimized_requests
+from ..common import RequestFilterSerializer, RequestListMixin, optimized_requests
 from ..dashboard_serializers import DashboardAuditSerializer, DashboardRequestSerializer
+from ..schema import AdminDashboardResponseSerializer, RequestResponseSerializer
 from ..worker.serializers import RequestReadSerializer
 
 
@@ -39,6 +41,7 @@ class AdminRequestMixin:
 
 
 class AdminDashboardView(AdminRequestMixin, GenericAPIView):
+    @extend_schema(responses={200: AdminDashboardResponseSerializer}, tags=["admin"])
     def get(self, request):
         requests = requests_for_admin(request.user)
         users_by_role = dict(
@@ -47,9 +50,11 @@ class AdminDashboardView(AdminRequestMixin, GenericAPIView):
         users_by_status = dict(
             User.objects.values_list("status").annotate(total=Count("id"))
         )
-        manager_summary = User.objects.filter(role=User.Role.MANAGER).annotate(
-            decisions_count=Count("reviewed_requests")
-        ).values("id", "first_name", "last_name", "decisions_count")
+        manager_summary = (
+            User.objects.filter(role=User.Role.MANAGER)
+            .annotate(decisions_count=Count("reviewed_requests"))
+            .values("id", "first_name", "last_name", "decisions_count")
+        )
         recent_audit = AuditEvent.objects.order_by("-created_at")[:DASHBOARD_LIST_LIMIT]
         summary = request_summary(requests)
         return Response(
@@ -90,11 +95,17 @@ class AdminDashboardView(AdminRequestMixin, GenericAPIView):
 
 
 class AdminRequestListView(RequestListMixin, AdminRequestMixin, GenericAPIView):
+    @extend_schema(
+        parameters=[RequestFilterSerializer],
+        responses={200: RequestReadSerializer(many=True)},
+        tags=["admin"],
+    )
     def get(self, request):
         return self.list_response(self.get_queryset())
 
 
 class AdminRequestDetailView(AdminRequestMixin, GenericAPIView):
+    @extend_schema(responses={200: RequestResponseSerializer}, tags=["admin"])
     def get(self, request, pk):
         try:
             obj = self.get_queryset().get(pk=pk)
@@ -106,9 +117,7 @@ class AdminRequestDetailView(AdminRequestMixin, GenericAPIView):
 class AdminUserDashboardDataSerializer(serializers.Serializer):
     user = AdminUserSerializer()
     total = serializers.IntegerField()
-    by_status = serializers.DictField(
-        child=serializers.IntegerField()
-    )
+    by_status = serializers.DictField(child=serializers.IntegerField())
 
 
 class AdminUserDashboardResponseSerializer(serializers.Serializer):
@@ -119,17 +128,16 @@ class AdminUserDashboardView(GenericAPIView):
     permission_classes = (IsAdmin,)
     serializer_class = AdminUserDashboardResponseSerializer
 
+    @extend_schema(
+        responses={200: AdminUserDashboardResponseSerializer}, tags=["admin"]
+    )
     def get(self, request, pk):
         try:
             user = User.objects.get(pk=pk)
         except User.DoesNotExist as exc:
             raise Http404 from exc
 
-        counts = dict(
-            user.requests
-            .values_list("status")
-            .annotate(total=Count("id"))
-        )
+        counts = dict(user.requests.values_list("status").annotate(total=Count("id")))
 
         return Response(
             {
@@ -141,11 +149,13 @@ class AdminUserDashboardView(GenericAPIView):
             }
         )
 
+
 class AuditListView(GenericAPIView):
     permission_classes = (IsAdmin,)
     serializer_class = AuditSerializer
     pagination_class = SafePageNumberPagination
 
+    @extend_schema(responses={200: AuditSerializer(many=True)}, tags=["admin"])
     def get(self, request):
         allowed = {"page", "page_size"}
         unknown = set(request.query_params) - allowed

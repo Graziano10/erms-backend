@@ -1,10 +1,13 @@
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import serializers, status
 from rest_framework.generics import GenericAPIView
 from rest_framework.response import Response
 
+from apps.authentication.serializers import ErrorResponseSerializer
 from apps.common.permissions import IsAdmin
+from apps.requests_management.api.schema import AdminUserResponseSerializer
 from apps.users.models import User
 from apps.users.selectors import users_visible_to_admin
 from apps.users.services import change_account_status, change_user_role
@@ -31,6 +34,7 @@ class AdminQuerysetMixin:
 class AdminUserListView(AdminQuerysetMixin, GenericAPIView):
     serializer_class = AdminUserSerializer
 
+    @extend_schema(responses={200: AdminUserSerializer(many=True)}, tags=["admin"])
     def get(self, request):
         page = self.paginate_queryset(self.get_queryset())
         serializer = self.get_serializer(page, many=True)
@@ -40,6 +44,7 @@ class AdminUserListView(AdminQuerysetMixin, GenericAPIView):
 class AdminUserDetailView(AdminQuerysetMixin, GenericAPIView):
     serializer_class = AdminUserSerializer
 
+    @extend_schema(responses={200: AdminUserResponseSerializer}, tags=["admin"])
     def get(self, request, pk):
         return Response({"data": self.get_serializer(self.get_target()).data})
 
@@ -49,6 +54,11 @@ class AdminStatusActionView(AdminQuerysetMixin, GenericAPIView):
     target_status = ""
     required_status = ""
 
+    @extend_schema(
+        request=EmptyActionSerializer,
+        responses={200: AdminUserResponseSerializer, 400: ErrorResponseSerializer},
+        tags=["admin"],
+    )
     def post(self, request, pk):
         target = self.get_target()
         serializer = self.get_serializer(data=request.data)
@@ -82,6 +92,11 @@ class ActivateUserView(AdminStatusActionView):
 class ChangeRoleView(AdminQuerysetMixin, GenericAPIView):
     serializer_class = ChangeRoleSerializer
 
+    @extend_schema(
+        request=ChangeRoleSerializer,
+        responses={200: AdminUserResponseSerializer, 400: ErrorResponseSerializer},
+        tags=["admin"],
+    )
     def post(self, request, pk):
         target = self.get_target()
         serializer = self.get_serializer(data=request.data)

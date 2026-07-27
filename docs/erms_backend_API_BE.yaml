@@ -11,7 +11,20 @@ info:
 paths:
   /api/v1/admin/audit-logs/:
     get:
-      operationId: admin_audit_logs_retrieve
+      operationId: admin_audit_logs_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
       tags:
       - admin
       security:
@@ -21,8 +34,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Audit'
+                $ref: '#/components/schemas/PaginatedAuditList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/dashboard/:
     get:
       operationId: admin_dashboard_retrieve
@@ -35,11 +66,116 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/AdminDashboardResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/requests/:
     get:
-      operationId: admin_requests_retrieve
+      operationId: admin_requests_list
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: request_type
+        schema:
+          enum:
+          - LEAVE
+          - OFFICE_WORK
+          - COMPANY_VEHICLE
+          - HOURLY_PERMISSION
+          - TRAINING
+          type: string
+          minLength: 1
+        description: |-
+          * `LEAVE` - Leave
+          * `OFFICE_WORK` - Office work
+          * `COMPANY_VEHICLE` - Company vehicle
+          * `HOURLY_PERMISSION` - Hourly permission
+          * `TRAINING` - Training
+      - in: query
+        name: requested_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: requested_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: requester
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - PENDING
+          - NEEDS_INFORMATION
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - COMPLETED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `PENDING` - Pending
+          * `NEEDS_INFORMATION` - Needs information
+          * `APPROVED` - Approved
+          * `REJECTED` - Rejected
+          * `CANCELLED` - Cancelled
+          * `COMPLETED` - Completed
       tags:
       - admin
       security:
@@ -49,11 +185,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/PaginatedRequestReadList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/requests/{id}/:
     get:
-      operationId: admin_requests_retrieve_2
+      operationId: admin_requests_retrieve
       parameters:
       - in: path
         name: id
@@ -70,11 +224,42 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/:
     get:
-      operationId: admin_users_retrieve
+      operationId: admin_users_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
       tags:
       - admin
       security:
@@ -84,11 +269,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUser'
+                $ref: '#/components/schemas/PaginatedAdminUserList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/{id}/:
     get:
-      operationId: admin_users_retrieve_2
+      operationId: admin_users_retrieve
       parameters:
       - in: path
         name: id
@@ -105,8 +308,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminUser'
+                $ref: '#/components/schemas/AdminUserResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/{id}/activate/:
     post:
       operationId: admin_users_activate_create
@@ -123,7 +350,41 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/{id}/approve/:
     post:
       operationId: admin_users_approve_create
@@ -140,7 +401,41 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/{id}/change-role/:
     post:
       operationId: admin_users_change_role_create
@@ -166,8 +461,38 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ChangeRole'
+                $ref: '#/components/schemas/AdminUserResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/{id}/dashboard/:
     get:
       operationId: admin_users_dashboard_retrieve
@@ -189,6 +514,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminUserDashboardResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/admin/users/{id}/suspend/:
     post:
       operationId: admin_users_suspend_create
@@ -205,7 +554,41 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/audit/admin/:
     get:
       operationId: audit_admin_list
@@ -227,6 +610,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAuditEventList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/audit/manager/:
     get:
       operationId: audit_manager_list
@@ -248,6 +649,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAuditEventList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/auth/change-password/:
     post:
       operationId: auth_change_password_create
@@ -283,6 +702,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/auth/login/:
     post:
       operationId: auth_login_create
@@ -347,6 +772,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/auth/me/:
     get:
       operationId: auth_me_retrieve
@@ -367,6 +804,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/auth/refresh/:
     post:
       operationId: auth_refresh_create
@@ -432,21 +881,31 @@ paths:
       operationId: health_retrieve
       tags:
       - health
-      security:
-      - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+          description: ''
   /api/v1/health/ready/:
     get:
       operationId: health_ready_retrieve
       tags:
       - health
-      security:
-      - {}
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StatusResponse'
+          description: ''
   /api/v1/manager/dashboard/:
     get:
       operationId: manager_dashboard_retrieve
@@ -459,8 +918,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/ManagerDashboardResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/me/:
     get:
       operationId: manager_me_retrieve
@@ -470,10 +947,119 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/requests/:
     get:
-      operationId: manager_requests_retrieve
+      operationId: manager_requests_list
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: request_type
+        schema:
+          enum:
+          - LEAVE
+          - OFFICE_WORK
+          - COMPANY_VEHICLE
+          - HOURLY_PERMISSION
+          - TRAINING
+          type: string
+          minLength: 1
+        description: |-
+          * `LEAVE` - Leave
+          * `OFFICE_WORK` - Office work
+          * `COMPANY_VEHICLE` - Company vehicle
+          * `HOURLY_PERMISSION` - Hourly permission
+          * `TRAINING` - Training
+      - in: query
+        name: requested_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: requested_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: requester
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - PENDING
+          - NEEDS_INFORMATION
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - COMPLETED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `PENDING` - Pending
+          * `NEEDS_INFORMATION` - Needs information
+          * `APPROVED` - Approved
+          * `REJECTED` - Rejected
+          * `CANCELLED` - Cancelled
+          * `COMPLETED` - Completed
       tags:
       - manager
       security:
@@ -483,11 +1069,29 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/PaginatedRequestReadList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/requests/{id}/:
     get:
-      operationId: manager_requests_retrieve_2
+      operationId: manager_requests_retrieve
       parameters:
       - in: path
         name: id
@@ -504,8 +1108,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/requests/{id}/approve/:
     post:
       operationId: manager_requests_approve_create
@@ -518,6 +1146,12 @@ paths:
         required: true
       tags:
       - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewActionRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -525,8 +1159,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/requests/{id}/complete/:
     post:
       operationId: manager_requests_complete_create
@@ -539,6 +1209,12 @@ paths:
         required: true
       tags:
       - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewActionRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -546,8 +1222,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/requests/{id}/reject/:
     post:
       operationId: manager_requests_reject_create
@@ -560,6 +1272,12 @@ paths:
         required: true
       tags:
       - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewActionRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -567,8 +1285,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/requests/{id}/request-information/:
     post:
       operationId: manager_requests_request_information_create
@@ -581,6 +1335,12 @@ paths:
         required: true
       tags:
       - manager
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewActionRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -588,11 +1348,60 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/workers/:
     get:
-      operationId: manager_workers_retrieve
+      operationId: manager_workers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
       tags:
       - manager
       security:
@@ -602,8 +1411,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/User'
+                $ref: '#/components/schemas/PaginatedUserList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/manager/workers/{id}/dashboard/:
     get:
       operationId: manager_workers_dashboard_retrieve
@@ -620,7 +1447,35 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WorkerDetailDashboardResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/dashboard/:
     get:
       operationId: worker_dashboard_retrieve
@@ -633,8 +1488,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/WorkerDashboardResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/me/:
     get:
       operationId: worker_me_retrieve
@@ -644,10 +1517,119 @@ paths:
       - jwtAuth: []
       responses:
         '200':
-          description: No response body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/requests/:
     get:
-      operationId: worker_requests_retrieve
+      operationId: worker_requests_list
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 64
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: request_type
+        schema:
+          enum:
+          - LEAVE
+          - OFFICE_WORK
+          - COMPANY_VEHICLE
+          - HOURLY_PERMISSION
+          - TRAINING
+          type: string
+          minLength: 1
+        description: |-
+          * `LEAVE` - Leave
+          * `OFFICE_WORK` - Office work
+          * `COMPANY_VEHICLE` - Company vehicle
+          * `HOURLY_PERMISSION` - Hourly permission
+          * `TRAINING` - Training
+      - in: query
+        name: requested_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: requested_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: requester
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 200
+      - in: query
+        name: status
+        schema:
+          enum:
+          - DRAFT
+          - PENDING
+          - NEEDS_INFORMATION
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - COMPLETED
+          type: string
+          minLength: 1
+        description: |-
+          * `DRAFT` - Draft
+          * `PENDING` - Pending
+          * `NEEDS_INFORMATION` - Needs information
+          * `APPROVED` - Approved
+          * `REJECTED` - Rejected
+          * `CANCELLED` - Cancelled
+          * `COMPLETED` - Completed
       tags:
       - worker
       security:
@@ -657,8 +1639,26 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/PaginatedRequestReadList'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
     post:
       operationId: worker_requests_create
       tags:
@@ -672,15 +1672,39 @@ paths:
       security:
       - jwtAuth: []
       responses:
-        '200':
+        '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestCreate'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/requests/{id}/:
     get:
-      operationId: worker_requests_retrieve_2
+      operationId: worker_requests_retrieve
       parameters:
       - in: path
         name: id
@@ -697,8 +1721,32 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
     patch:
       operationId: worker_requests_partial_update
       parameters:
@@ -710,6 +1758,11 @@ paths:
         required: true
       tags:
       - worker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRequestUpdateRequest'
       security:
       - jwtAuth: []
       responses:
@@ -717,8 +1770,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/requests/{id}/cancel/:
     post:
       operationId: worker_requests_cancel_create
@@ -731,6 +1820,12 @@ paths:
         required: true
       tags:
       - worker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestActionRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -738,8 +1833,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/requests/{id}/provide-information/:
     post:
       operationId: worker_requests_provide_information_create
@@ -752,6 +1883,12 @@ paths:
         required: true
       tags:
       - worker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProvideInformationRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -759,8 +1896,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
   /api/v1/worker/requests/{id}/submit/:
     post:
       operationId: worker_requests_submit_create
@@ -773,6 +1946,12 @@ paths:
         required: true
       tags:
       - worker
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RequestActionRequest'
+        required: true
       security:
       - jwtAuth: []
       responses:
@@ -780,30 +1959,101 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RequestRead'
+                $ref: '#/components/schemas/RequestResponse'
           description: ''
-  /health/:
-    get:
-      operationId: health_retrieve_2
-      tags:
-      - health
-      security:
-      - {}
-      responses:
-        '200':
-          description: No response body
-  /health/ready/:
-    get:
-      operationId: health_ready_retrieve_2
-      tags:
-      - health
-      security:
-      - {}
-      responses:
-        '200':
-          description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Standard API error envelope.
 components:
   schemas:
+    AccountStatus:
+      enum:
+      - PENDING
+      - ACTIVE
+      - SUSPENDED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `ACTIVE` - Active
+        * `SUSPENDED` - Suspended
+    AdminDashboardData:
+      type: object
+      properties:
+        users:
+          $ref: '#/components/schemas/AdminUserCounts'
+        requests:
+          $ref: '#/components/schemas/AdminRequestCounts'
+        recent_activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRequest'
+        recent_audit_events:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardAudit'
+        manager_summary:
+          type: array
+          items:
+            $ref: '#/components/schemas/ManagerSummary'
+        global_statistics:
+          $ref: '#/components/schemas/GlobalStatistics'
+      required:
+      - global_statistics
+      - manager_summary
+      - recent_activity
+      - recent_audit_events
+      - requests
+      - users
+    AdminDashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminDashboardData'
+      required:
+      - data
+    AdminRequestCounts:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/Counts'
+        by_type:
+          $ref: '#/components/schemas/TypeCounts'
+      required:
+      - by_type
+      - summary
     AdminUser:
       type: object
       properties:
@@ -827,7 +2077,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/Status8bbEnum'
+          - $ref: '#/components/schemas/AccountStatus'
           readOnly: true
         is_active:
           type: boolean
@@ -845,6 +2095,26 @@ components:
       - last_name
       - role
       - status
+    AdminUserCounts:
+      type: object
+      properties:
+        total:
+          type: integer
+        by_role:
+          type: object
+          additionalProperties:
+            type: integer
+        by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        pending_accounts:
+          type: integer
+      required:
+      - by_role
+      - by_status
+      - pending_accounts
+      - total
     AdminUserDashboardData:
       type: object
       properties:
@@ -865,6 +2135,13 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AdminUserDashboardData'
+      required:
+      - data
+    AdminUserResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AdminUser'
       required:
       - data
     Audit:
@@ -955,13 +2232,6 @@ components:
       required:
       - current_password
       - new_password
-    ChangeRole:
-      type: object
-      properties:
-        role:
-          $ref: '#/components/schemas/RoleEnum'
-      required:
-      - role
     ChangeRoleRequest:
       type: object
       properties:
@@ -969,6 +2239,80 @@ components:
           $ref: '#/components/schemas/RoleEnum'
       required:
       - role
+    Counts:
+      type: object
+      properties:
+        draft:
+          type: integer
+        pending:
+          type: integer
+        approved:
+          type: integer
+        rejected:
+          type: integer
+        needs_information:
+          type: integer
+        completed:
+          type: integer
+        cancelled:
+          type: integer
+    DashboardAudit:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor_id:
+          type: string
+          format: uuid
+          readOnly: true
+        action:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor_id
+      - created_at
+      - id
+    DashboardRequest:
+      type: object
+      description: Deliberately excludes request descriptions, notes and detail records.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        request_type:
+          allOf:
+          - $ref: '#/components/schemas/RequestTypeEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RequestStatus'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - request_type
+      - status
+      - title
+      - updated_at
     ErrorDetail:
       type: object
       properties:
@@ -997,6 +2341,22 @@ components:
           readOnly: true
       required:
       - error
+    GlobalStatistics:
+      type: object
+      properties:
+        active_users:
+          type: integer
+        pending_requests:
+          type: integer
+        completed_requests:
+          type: integer
+        audit_events:
+          type: integer
+      required:
+      - active_users
+      - audit_events
+      - completed_requests
+      - pending_requests
     LoginData:
       type: object
       properties:
@@ -1073,6 +2433,81 @@ components:
           minLength: 1
       required:
       - refresh
+    ManagerDashboardData:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/Counts'
+        by_type:
+          $ref: '#/components/schemas/TypeCounts'
+        recent_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRequest'
+        oldest_pending:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRequest'
+        by_worker:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkerRow'
+        decisions_count:
+          type: integer
+      required:
+      - by_type
+      - by_worker
+      - decisions_count
+      - oldest_pending
+      - recent_requests
+      - summary
+    ManagerDashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ManagerDashboardData'
+      required:
+      - data
+    ManagerSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+        last_name:
+          type: string
+        decisions_count:
+          type: integer
+      required:
+      - decisions_count
+      - first_name
+      - id
+      - last_name
+    PaginatedAdminUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
     PaginatedAuditEventList:
       type: object
       required:
@@ -1096,6 +2531,121 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AuditEvent'
+    PaginatedAuditList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Audit'
+    PaginatedRequestReadList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestRead'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PatchedRequestUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+    ProvideInformationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+        expected_version:
+          type: integer
+          minimum: 1
+      required:
+      - expected_version
+    PublicWorker:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+      required:
+      - first_name
+      - id
+      - last_name
     RefreshData:
       type: object
       properties:
@@ -1146,25 +2696,14 @@ components:
       - last_name
       - password
       - password_confirmation
-    RequestCreate:
+    RequestActionRequest:
       type: object
-      description: 'Narrow create contract: ownership, workflow and audit fields are
-        absent.'
       properties:
-        request_type:
-          $ref: '#/components/schemas/RequestTypeEnum'
-        title:
-          type: string
-          maxLength: 200
-        description:
-          type: string
-        details:
-          type: object
-          additionalProperties: {}
+        expected_version:
+          type: integer
+          minimum: 1
       required:
-      - details
-      - request_type
-      - title
+      - expected_version
     RequestCreateRequest:
       type: object
       description: 'Narrow create contract: ownership, workflow and audit fields are
@@ -1202,7 +2741,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/RequestReadStatusEnum'
+          - $ref: '#/components/schemas/RequestStatus'
           readOnly: true
         title:
           type: string
@@ -1240,7 +2779,9 @@ components:
           type: integer
           readOnly: true
         details:
-          type: string
+          type: object
+          additionalProperties: {}
+          nullable: true
           readOnly: true
       required:
       - cancelled_at
@@ -1257,7 +2798,14 @@ components:
       - title
       - updated_at
       - version
-    RequestReadStatusEnum:
+    RequestResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RequestRead'
+      required:
+      - data
+    RequestStatus:
       enum:
       - DRAFT
       - PENDING
@@ -1289,6 +2837,16 @@ components:
         * `COMPANY_VEHICLE` - Company vehicle
         * `HOURLY_PERMISSION` - Hourly permission
         * `TRAINING` - Training
+    ReviewActionRequest:
+      type: object
+      properties:
+        expected_version:
+          type: integer
+          minimum: 1
+        manager_note:
+          type: string
+      required:
+      - expected_version
     RoleEnum:
       enum:
       - WORKER
@@ -1307,16 +2865,26 @@ components:
           minLength: 1
       required:
       - refresh
-    Status8bbEnum:
-      enum:
-      - PENDING
-      - ACTIVE
-      - SUSPENDED
-      type: string
-      description: |-
-        * `PENDING` - Pending
-        * `ACTIVE` - Active
-        * `SUSPENDED` - Suspended
+    StatusResponse:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    TypeCounts:
+      type: object
+      properties:
+        leave:
+          type: integer
+        office_work:
+          type: integer
+        company_vehicle:
+          type: integer
+        hourly_permission:
+          type: integer
+        training:
+          type: integer
     User:
       type: object
       properties:
@@ -1340,7 +2908,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/Status8bbEnum'
+          - $ref: '#/components/schemas/AccountStatus'
           readOnly: true
       required:
       - email
@@ -1358,6 +2926,77 @@ components:
           readOnly: true
       required:
       - data
+    WorkerDashboardData:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/Counts'
+        by_type:
+          $ref: '#/components/schemas/TypeCounts'
+        recent_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRequest'
+      required:
+      - by_type
+      - recent_requests
+      - summary
+    WorkerDashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WorkerDashboardData'
+      required:
+      - data
+    WorkerDetailDashboardData:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/Counts'
+        by_type:
+          $ref: '#/components/schemas/TypeCounts'
+        recent_requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardRequest'
+        worker:
+          $ref: '#/components/schemas/PublicWorker'
+        by_type_and_status:
+          type: object
+          additionalProperties:
+            type: object
+            additionalProperties:
+              type: integer
+      required:
+      - by_type
+      - by_type_and_status
+      - recent_requests
+      - summary
+      - worker
+    WorkerDetailDashboardResponse:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WorkerDetailDashboardData'
+      required:
+      - data
+    WorkerRow:
+      type: object
+      properties:
+        requester_id:
+          type: string
+          format: uuid
+        requester__first_name:
+          type: string
+        requester__last_name:
+          type: string
+        total:
+          type: integer
+      required:
+      - requester__first_name
+      - requester__last_name
+      - requester_id
+      - total
   securitySchemes:
     jwtAuth:
       type: http
